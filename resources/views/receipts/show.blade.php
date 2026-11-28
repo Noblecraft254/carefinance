@@ -1,7 +1,8 @@
 @extends('layouts.app')
 @section('title','Receipt '.$receipt->receipt_no)
 @section('content')
-<h4>Receipt {{ $receipt->receipt_no }}</h4>
+<h4>Receipt {{ $receipt->receipt_no }} @if($receipt->reversed_at)<span class="badge bg-dark">Reversed</span>@endif</h4>
+@if($receipt->reversed_at)<div class="alert alert-secondary py-2">Reversed on {{ $receipt->reversed_at->format('d M Y') }}: {{ $receipt->reversal_reason }}</div>@endif
 <div class="card card-body col-lg-8 mb-3"><dl class="row mb-0">
   <dt class="col-sm-3">Supplier</dt><dd class="col-sm-9">{{ $receipt->supplier->name }}</dd>
   <dt class="col-sm-3">Date</dt><dd class="col-sm-9">{{ $receipt->payment_date->format('d M Y') }}</dd>

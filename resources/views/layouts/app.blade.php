@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>@yield('title', 'Payables')</title>
+  <title>@yield('title', 'Manaal')</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
@@ -23,6 +23,7 @@
           </ul>
         <li class="nav-item"><a class="nav-link" href="{{ route('invoices.index') }}"><i class="bi bi-file-earmark-text me-1"></i>Invoices</a></li>
         <li class="nav-item"><a class="nav-link" href="{{ route('receipts.index') }}"><i class="bi bi-cash-coin me-1"></i>Receipts</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ route('credit-notes.index') }}"><i class="bi bi-file-earmark-minus me-1"></i>Credit Notes</a></li>
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown"><i class="bi bi-bar-chart me-1"></i>Reports</a>
           <ul class="dropdown-menu">

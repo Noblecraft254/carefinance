@@ -30,8 +30,9 @@ class DashboardController extends Controller {
         $top = Supplier::withBalance()->get()->sortByDesc('balance')->take(5)->filter(fn($s) => $s->balance > 0);
         $recentInvoices = Invoice::with('supplier')->whereNull('reversed_at')->latest('invoice_date')->latest('id')->take(5)->get();
         $recentReceipts = Receipt::with('supplier')->whereNull('reversed_at')->latest('payment_date')->latest('id')->take(5)->get();
+        $recentCreditNotes = CreditNote::with('supplier')->whereNull('reversed_at')->latest('note_date')->latest('id')->take(5)->get();
 
-        return view('dashboard', compact('totalDue', 'invoiced', 'paid', 'balance', 'paidPct', 'balPct', 'overdue', 'monthly', 'top', 'recentInvoices', 'recentReceipts', 'openInvoices') + [
+        return view('dashboard', compact('totalDue', 'invoiced', 'paid', 'balance', 'paidPct', 'balPct', 'overdue', 'monthly', 'top', 'recentInvoices', 'recentReceipts', 'recentCreditNotes', 'credits', 'openInvoices') + [
             'supplierCount' => Supplier::count(),
         ]);
     }

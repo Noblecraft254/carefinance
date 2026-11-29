@@ -43,31 +43,35 @@ class CreditNoteController extends Controller {
         return $this->done($r, 'Credit note reversed.');
     }
 
-    private function save(Request $r, ?CreditNote $cn = null): void {
-        $d = $r->validate([
-            'supplier_id' => 'required|exists:suppliers,id',
-            'account_id' => 'required|exists:accounts,id',
-            'invoice_id' => 'nullable|exists:invoices,id',
-            'note_date' => 'required|date',
-            'amount' => 'required|numeric|gt:0',
-            'reason' => 'nullable|max:255',
-        ]);
-        $d['invoice_id'] = $d['invoice_id'] ?: null;
+private function save(Request $r, ?CreditNote $cn = null): void {
+    $d = $r->validate([
+        'supplier_id' => 'required|exists:suppliers,id',
+        'account_id' => 'required|exists:accounts,id',
+        'invoice_id' => 'required|exists:invoices,id',   // now mandatory
+        'note_date' => 'required|date',
+        'amount' => 'required|numeric|gt:0',
+        'reason' => 'nullable|max:255',
+    ]);
 
-        DB::transaction(function () use ($d, $cn) {
-            if ($d['invoice_id']) {
-                $inv = Invoice::withSettled()->lockForUpdate()->find($d['invoice_id']);
-                if ($inv->supplier_id != $d['supplier_id'] || $inv->reversed_at)
-                    $this->fail('invoice_id', 'Invoice does not belong to this supplier or is reversed.');
-                $own = ($cn && !$cn->reversed_at && $cn->invoice_id == $inv->id) ? $cn->amount : 0;
-                if ($d['amount'] > $inv->balance + $own + 0.001)
-                    $this->fail('amount', 'Credit note exceeds the invoice balance of ' . number_format($inv->balance + $own, 2) . '.');
-            }
-            if ($cn) { $cn->update($d); return; }
-            $cn = CreditNote::create($d + ['credit_note_no' => 'TMP' . uniqid()]);
-            $cn->update(['credit_note_no' => 'CN-' . str_pad($cn->id, 6, '0', STR_PAD_LEFT)]);
-        });
-    }
+    DB::transaction(function () use ($d, $cn) {
+        $inv = Invoice::withSettled()->lockForUpdate()->find($d['invoice_id']);
+        if ($inv->supplier_id != $d['supplier_id'] || $inv->reversed_at)
+            $this->fail('invoice_id', 'Invoice does not belong to this supplier or is reversed.');
+
+        // when editing, this credit note's own amount is added back before comparing
+        $own = ($cn && !$cn->reversed_at && $cn->invoice_id == $inv->id) ? $cn->amount : 0;
+        $available = round($inv->balance + $own, 2);
+
+        if ($available <= 0)
+            $this->fail('invoice_id', 'This invoice has no outstanding balance to credit.');
+        if ($d['amount'] > $available + 0.001)
+            $this->fail('amount', 'Credit note cannot exceed the outstanding balance of ' . number_format($available, 2) . '.');
+
+        if ($cn) { $cn->update($d); return; }
+        $cn = CreditNote::create($d + ['credit_note_no' => 'TMP' . uniqid()]);
+        $cn->update(['credit_note_no' => 'CN-' . str_pad($cn->id, 6, '0', STR_PAD_LEFT)]);
+    });
+}
     private function fail(string $field, string $msg): never { throw ValidationException::withMessages([$field => $msg]); }
     private function done(Request $r, string $msg) {
         session()->flash('ok', $msg);

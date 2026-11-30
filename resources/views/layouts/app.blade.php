@@ -31,6 +31,18 @@
             <li><a class="dropdown-item" href="{{ route('reports.balances') }}"><i class="bi bi-wallet me-1"></i>Supplier Balances</a></li>
           </ul>
         </li>
+        <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown"><i class="bi bi-bank me-1"></i>GL Reports</a>
+        <ul class="dropdown-menu">
+          <li><a class="dropdown-item" href="{{ route('gl.trial-balance') }}"><i class="bi bi-list-columns me-2"></i>Trial Balance</a></li>
+          <li><a class="dropdown-item" href="{{ route('gl.balance-sheet') }}"><i class="bi bi-columns-gap me-2"></i>Balance Sheet</a></li>
+          <li><a class="dropdown-item" href="{{ route('gl.profit-loss') }}"><i class="bi bi-graph-up me-2"></i>Profit &amp; Loss</a></li>
+          <li><a class="dropdown-item" href="{{ route('gl.cash-flow') }}"><i class="bi bi-cash-stack me-2"></i>Cash Flow</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item" href="{{ route('gl.ledger') }}"><i class="bi bi-journal-bookmark me-2"></i>General Ledger</a></li>
+          <li><a class="dropdown-item" href="{{ route('journals.index') }}"><i class="bi bi-journal-plus me-2"></i>Journals</a></li>
+        </ul>
+      </li>
       </ul>
       @auth
       <div class="d-flex align-items-center gap-2 ms-auto text-white-50 small">

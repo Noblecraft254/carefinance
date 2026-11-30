@@ -8,6 +8,7 @@ class Invoice extends Model {
 
     public function supplier() { return $this->belongsTo(Supplier::class); }
     public function account() { return $this->belongsTo(Account::class); }
+    public function items() { return $this->hasMany(InvoiceItem::class); }
     public function allocations() { return $this->hasMany(ReceiptAllocation::class); }
     public function creditNotes() { return $this->hasMany(CreditNote::class); }
 

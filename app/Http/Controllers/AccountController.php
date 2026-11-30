@@ -22,7 +22,7 @@ class AccountController extends Controller {
         return redirect()->route('accounts.index')->with('ok', 'Account updated.');
     }
     public function destroy(Account $account) {
-        if ($account->invoices()->exists() || $account->receipts()->exists())
+        if ($account->invoices()->exists() || $account->receipts()->exists() || \App\Models\JournalLine::where('account_id', $account->id)->exists() || \App\Models\InvoiceItem::where('account_id', $account->id)->exists())
             return back()->withErrors('Account is used in transactions; deactivate it instead.');
         $account->delete();
         return back()->with('ok', 'Account deleted.');
@@ -34,6 +34,7 @@ class AccountController extends Controller {
             'type' => 'required|in:asset,liability,equity,income,expense',
         ]);
         $d['is_active'] = $r->boolean('is_active');
+        $d['is_cash'] = $r->boolean('is_cash');
         return $d;
     }
 }

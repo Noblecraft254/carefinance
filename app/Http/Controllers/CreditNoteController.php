@@ -4,6 +4,7 @@ use App\Models\{CreditNote, Supplier, Account, Invoice};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Services\Ledger;
 
 class CreditNoteController extends Controller {
     public function index(Request $r) {
@@ -39,7 +40,10 @@ class CreditNoteController extends Controller {
             'reversed_at' => ['required', 'date', 'after_or_equal:' . $creditNote->note_date->toDateString()],
             'reversal_reason' => 'required|max:255',
         ]);
-        $creditNote->update($d); // the invoice balance is restored automatically
+        DB::transaction(function () use ($creditNote, $d) {
+            $creditNote->update($d);
+            Ledger::reverse('credit_note', $creditNote->id, $d['reversed_at'], $d['reversal_reason']);
+        });
         return $this->done($r, 'Credit note reversed.');
     }
 
@@ -67,9 +71,12 @@ private function save(Request $r, ?CreditNote $cn = null): void {
         if ($d['amount'] > $available + 0.001)
             $this->fail('amount', 'Credit note cannot exceed the outstanding balance of ' . number_format($available, 2) . '.');
 
-        if ($cn) { $cn->update($d); return; }
-        $cn = CreditNote::create($d + ['credit_note_no' => 'TMP' . uniqid()]);
-        $cn->update(['credit_note_no' => 'CN-' . str_pad($cn->id, 6, '0', STR_PAD_LEFT)]);
+        if ($cn) { $cn->update($d); } else {
+            $cn = CreditNote::create($d + ['credit_note_no' => 'TMP' . uniqid()]);
+            $cn->update(['credit_note_no' => 'CN-' . str_pad($cn->id, 6, '0', STR_PAD_LEFT)]);
+        }
+        Ledger::unpost('credit_note', $cn->id);
+        Ledger::postCreditNote($cn);
     });
 }
     private function fail(string $field, string $msg): never { throw ValidationException::withMessages([$field => $msg]); }

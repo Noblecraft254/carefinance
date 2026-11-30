@@ -4,6 +4,7 @@ use App\Models\{Receipt, Supplier, Account, Invoice, ReceiptAllocation, CreditNo
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Services\Ledger;
 
 class ReceiptController extends Controller {
     public function index(Request $r) {
@@ -59,7 +60,10 @@ class ReceiptController extends Controller {
             'reversed_at' => ['required', 'date', 'after_or_equal:' . $receipt->payment_date->toDateString()],
             'reversal_reason' => 'required|max:255',
         ]);
-        $receipt->update($d); // its allocations stop counting automatically (see Invoice::settledSql)
+        DB::transaction(function () use ($receipt, $d) {
+            $receipt->update($d);
+            Ledger::reverse('receipt', $receipt->id, $d['reversed_at'], $d['reversal_reason']);
+        });
         return $this->done($r, 'Receipt reversed.');
     }
 
@@ -95,6 +99,8 @@ class ReceiptController extends Controller {
             }
             foreach ($alloc as $id => $amt)
                 ReceiptAllocation::create(['receipt_id' => $receipt->id, 'invoice_id' => $id, 'amount' => $amt]);
+                Ledger::unpost('receipt', $receipt->id);
+                Ledger::postReceipt($receipt);
         });
     }
     private function fail(string $field, string $msg): never { throw ValidationException::withMessages([$field => $msg]); }

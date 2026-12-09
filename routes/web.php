@@ -90,7 +90,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/petty-cash', [PettyCashController::class, 'index'])->name('petty-cash.index');
     Route::post('/petty-cash', [PettyCashController::class, 'store'])->name('petty-cash.store');
     Route::post('/petty-cash/verify', [PettyCashController::class, 'verify'])->name('petty-cash.verify');
+    Route::get('/petty-cash/analysis', [PettyCashReportController::class, 'analysis'])->name('petty-cash.analysis');
     Route::get('/petty-cash/{voucher}', [PettyCashController::class, 'show'])->name('petty-cash.show');
+    Route::get('/petty-cash/{voucher}/print', [PettyCashController::class, 'print'])->name('petty-cash.print');
     Route::put('/petty-cash/{voucher}', [PettyCashController::class, 'update'])->name('petty-cash.update');
     Route::post('/petty-cash/{voucher}/receipts', [PettyCashController::class, 'receipts'])->name('petty-cash.receipts');
     Route::post('/petty-cash/{voucher}/cancel', [PettyCashController::class, 'cancel'])->name('petty-cash.cancel');
@@ -103,12 +105,18 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/banking/cashbooks', [BankingController::class, 'cashbooks'])->name('banking.cashbooks');
     Route::get('/banking/ledger', [BankingController::class, 'ledger'])->name('banking.ledger');
 
+    // Payables reports (your existing payables routes stay as they are)
+    Route::get('/payables/reports/suppliers', [PayablesReportController::class, 'suppliers'])->name('payables.suppliers');
+    Route::get('/payables/reports/balances', [PayablesReportController::class, 'balances'])->name('payables.balances');
+    Route::get('/payables/reports/ageing', [PayablesReportController::class, 'ageing'])->name('payables.ageing');
+    Route::get('/payables/reports/payments', [PayablesReportController::class, 'payments'])->name('payables.payments');
+
+    // Receivables
     Route::get('/debtors', [DebtorController::class, 'index'])->name('debtors.index');
     Route::post('/debtors', [DebtorController::class, 'store'])->name('debtors.store');
     Route::put('/debtors/{debtor}', [DebtorController::class, 'update'])->name('debtors.update');
     Route::get('/ledger/debtor', [DebtorLedgerController::class, 'index'])->name('ledger.debtor');
 
-    // {invoice} binds to ReceivableInvoice, {receipt} to ReceivableReceipt. create routes come before the {param} routes.
     Route::get('/receivables/invoices', [ReceivableInvoiceController::class, 'index'])->name('rinvoices.index');
     Route::get('/receivables/invoices/create', [ReceivableInvoiceController::class, 'create'])->name('rinvoices.create');
     Route::post('/receivables/invoices', [ReceivableInvoiceController::class, 'store'])->name('rinvoices.store');
@@ -120,6 +128,16 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/receivables/receipts', [ReceivableReceiptController::class, 'store'])->name('rreceipts.store');
     Route::get('/receivables/receipts/{receipt}', [ReceivableReceiptController::class, 'show'])->name('rreceipts.show');
     Route::post('/receivables/receipts/{receipt}/reverse', [ReceivableReceiptController::class, 'reverse'])->name('rreceipts.reverse');
+
+    Route::get('/receivables/credit-notes', [ReceivableCreditNoteController::class, 'index'])->name('rcredit.index');
+    Route::get('/receivables/credit-notes/create', [ReceivableCreditNoteController::class, 'create'])->name('rcredit.create');
+    Route::post('/receivables/credit-notes', [ReceivableCreditNoteController::class, 'store'])->name('rcredit.store');
+    Route::post('/receivables/credit-notes/{note}/reverse', [ReceivableCreditNoteController::class, 'reverse'])->name('rcredit.reverse');
+
+    Route::get('/receivables/reports/debtors', [ReceivablesReportController::class, 'debtors'])->name('receivables.debtors');
+    Route::get('/receivables/reports/balances', [ReceivablesReportController::class, 'balances'])->name('receivables.balances');
+    Route::get('/receivables/reports/ageing', [ReceivablesReportController::class, 'ageing'])->name('receivables.ageing');
+    Route::get('/receivables/reports/receipts', [ReceivablesReportController::class, 'receipts'])->name('receivables.receipts');
     require __DIR__.'/web.hospital.php';
 
 });

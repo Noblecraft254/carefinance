@@ -1,10 +1,17 @@
 <?php
+
 namespace App\Models;
+
 use Illuminate\Database\Eloquent\Model;
 
-class Account extends Model {
+class Account extends Model
+{
     protected $guarded = [];
-    protected $casts = ['is_active' => 'boolean'];
-    public function invoices() { return $this->hasMany(Invoice::class); }
-    public function receipts() { return $this->hasMany(Receipt::class); }
+
+    public function lines() { return $this->hasMany(JournalLine::class); }
+
+    public function getLabelAttribute(): string { return $this->code.' - '.$this->name; }
+
+    // Assets and expenses are debit-normal.
+    public function isDebitNormal(): bool { return in_array($this->type, ['asset', 'expense']); }
 }

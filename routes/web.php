@@ -4,6 +4,20 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CreditNoteController;
 use App\Http\Controllers\{GlReportController, JournalController};
+use App\Http\Controllers\LedgerController;
+use App\Http\Controllers\LookupController;
+use App\Http\Controllers\SettingController;
+use App\Http\Controllers\ClaimController;
+use App\Http\Controllers\ClaimImportController;
+use App\Http\Controllers\ClaimLedgerController;
+use App\Http\Controllers\InsuranceController;
+use App\Http\Controllers\RemittanceController;
+use App\Http\Controllers\BankingController;
+use App\Http\Controllers\PettyCashController;
+use App\Http\Controllers\DebtorController;
+use App\Http\Controllers\DebtorLedgerController;
+use App\Http\Controllers\ReceivableInvoiceController;
+use App\Http\Controllers\ReceivableReceiptController;
 
 // Wrap in ->middleware('auth') once you install your auth scaffolding (Breeze, your existing one, etc.)
 Route::get('/login', [LoginController::class, 'showLogin'])->name('login');
@@ -35,5 +49,77 @@ Route::middleware(['auth'])->group(function () {
     });
     Route::get('journals', [JournalController::class, 'index'])->name('journals.index');
     Route::post('journals', [JournalController::class, 'store'])->name('journals.store');
-    Route::post('journals/{journal}/reverse', [JournalController::class, 'reverse'])->name('journals.reverse');    
+    Route::post('journals/{journal}/reverse', [JournalController::class, 'reverse'])->name('journals.reverse');  
+    // Settings and Lookups 
+    Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
+    Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
+
+    Route::get('/setup/{slug}', [LookupController::class, 'index'])->name('lookups.index');
+    Route::post('/setup/{slug}', [LookupController::class, 'store'])->name('lookups.store');
+    Route::put('/setup/{slug}/{id}', [LookupController::class, 'update'])->name('lookups.update');
+
+    Route::get('/ledger', [LedgerController::class, 'index'])->name('ledger.index');
+
+    Route::get('/insurances', [InsuranceController::class, 'index'])->name('insurances.index');
+    Route::post('/insurances', [InsuranceController::class, 'store'])->name('insurances.store');
+    Route::put('/insurances/{id}', [InsuranceController::class, 'update'])->name('insurances.update');
+
+    Route::get('/claims', [ClaimController::class, 'index'])->name('claims.index');
+    Route::post('/claims', [ClaimController::class, 'store'])->name('claims.store');
+    Route::post('/claims/{claim}/reverse', [ClaimController::class, 'reverse'])->name('claims.reverse');
+    Route::get('/patients/lookup', [ClaimController::class, 'patientLookup'])->name('patients.lookup');
+
+    // Excel upload: template route must come before {batch}
+    Route::get('/claims/import', [ClaimImportController::class, 'create'])->name('claims.import.create');
+    Route::get('/claims/import/template', [ClaimImportController::class, 'template'])->name('claims.import.template');
+    Route::post('/claims/import', [ClaimImportController::class, 'store'])->name('claims.import.store');
+    Route::get('/claims/import/{batch}', [ClaimImportController::class, 'show'])->name('claims.import.show');
+    Route::post('/claims/import/{batch}/post', [ClaimImportController::class, 'post'])->name('claims.import.post');
+    Route::delete('/claims/import/{batch}', [ClaimImportController::class, 'discard'])->name('claims.import.discard');
+
+    Route::get('/remittances', [RemittanceController::class, 'index'])->name('remittances.index');
+    Route::get('/remittances/create', [RemittanceController::class, 'create'])->name('remittances.create');
+    Route::post('/remittances', [RemittanceController::class, 'store'])->name('remittances.store');
+    Route::get('/remittances/{remittance}', [RemittanceController::class, 'show'])->name('remittances.show');
+    Route::post('/remittances/{remittance}/reverse', [RemittanceController::class, 'reverse'])->name('remittances.reverse');
+
+    Route::get('/ledger/patient', [ClaimLedgerController::class, 'patient'])->name('ledger.patient');
+    Route::get('/ledger/insurer', [ClaimLedgerController::class, 'insurer'])->name('ledger.insurer');
+
+    // Petty cash. {voucher} binds to PettyCashVoucher.
+    Route::get('/petty-cash', [PettyCashController::class, 'index'])->name('petty-cash.index');
+    Route::post('/petty-cash', [PettyCashController::class, 'store'])->name('petty-cash.store');
+    Route::post('/petty-cash/verify', [PettyCashController::class, 'verify'])->name('petty-cash.verify');
+    Route::get('/petty-cash/{voucher}', [PettyCashController::class, 'show'])->name('petty-cash.show');
+    Route::put('/petty-cash/{voucher}', [PettyCashController::class, 'update'])->name('petty-cash.update');
+    Route::post('/petty-cash/{voucher}/receipts', [PettyCashController::class, 'receipts'])->name('petty-cash.receipts');
+    Route::post('/petty-cash/{voucher}/cancel', [PettyCashController::class, 'cancel'])->name('petty-cash.cancel');
+    Route::post('/petty-cash/{voucher}/reverse', [PettyCashController::class, 'reverse'])->name('petty-cash.reverse');
+
+    // Banking. {transfer} binds to BankTransfer.
+    Route::get('/banking/transfers', [BankingController::class, 'transfers'])->name('banking.transfers');
+    Route::post('/banking/transfers', [BankingController::class, 'store'])->name('banking.store');
+    Route::post('/banking/transfers/{transfer}/reverse', [BankingController::class, 'reverse'])->name('banking.reverse');
+    Route::get('/banking/cashbooks', [BankingController::class, 'cashbooks'])->name('banking.cashbooks');
+    Route::get('/banking/ledger', [BankingController::class, 'ledger'])->name('banking.ledger');
+
+    Route::get('/debtors', [DebtorController::class, 'index'])->name('debtors.index');
+    Route::post('/debtors', [DebtorController::class, 'store'])->name('debtors.store');
+    Route::put('/debtors/{debtor}', [DebtorController::class, 'update'])->name('debtors.update');
+    Route::get('/ledger/debtor', [DebtorLedgerController::class, 'index'])->name('ledger.debtor');
+
+    // {invoice} binds to ReceivableInvoice, {receipt} to ReceivableReceipt. create routes come before the {param} routes.
+    Route::get('/receivables/invoices', [ReceivableInvoiceController::class, 'index'])->name('rinvoices.index');
+    Route::get('/receivables/invoices/create', [ReceivableInvoiceController::class, 'create'])->name('rinvoices.create');
+    Route::post('/receivables/invoices', [ReceivableInvoiceController::class, 'store'])->name('rinvoices.store');
+    Route::get('/receivables/invoices/{invoice}', [ReceivableInvoiceController::class, 'show'])->name('rinvoices.show');
+    Route::post('/receivables/invoices/{invoice}/reverse', [ReceivableInvoiceController::class, 'reverse'])->name('rinvoices.reverse');
+
+    Route::get('/receivables/receipts', [ReceivableReceiptController::class, 'index'])->name('rreceipts.index');
+    Route::get('/receivables/receipts/create', [ReceivableReceiptController::class, 'create'])->name('rreceipts.create');
+    Route::post('/receivables/receipts', [ReceivableReceiptController::class, 'store'])->name('rreceipts.store');
+    Route::get('/receivables/receipts/{receipt}', [ReceivableReceiptController::class, 'show'])->name('rreceipts.show');
+    Route::post('/receivables/receipts/{receipt}/reverse', [ReceivableReceiptController::class, 'reverse'])->name('rreceipts.reverse');
+    require __DIR__.'/web.hospital.php';
+
 });

@@ -1,0 +1,36 @@
+<?php
+// Add to routes/web.php, inside the same auth group as the Phase 0 routes.
+
+use App\Http\Controllers\ClaimController;
+use App\Http\Controllers\ClaimImportController;
+use App\Http\Controllers\ClaimLedgerController;
+use App\Http\Controllers\InsuranceController;
+use App\Http\Controllers\RemittanceController;
+
+Route::middleware('auth')->group(function () {
+    Route::get('/insurances', [InsuranceController::class, 'index'])->name('insurances.index');
+    Route::post('/insurances', [InsuranceController::class, 'store'])->name('insurances.store');
+    Route::put('/insurances/{id}', [InsuranceController::class, 'update'])->name('insurances.update');
+
+    Route::get('/claims', [ClaimController::class, 'index'])->name('claims.index');
+    Route::post('/claims', [ClaimController::class, 'store'])->name('claims.store');
+    Route::post('/claims/{claim}/reverse', [ClaimController::class, 'reverse'])->name('claims.reverse');
+    Route::get('/patients/lookup', [ClaimController::class, 'patientLookup'])->name('patients.lookup');
+
+    // Excel upload: template route must come before {batch}
+    Route::get('/claims/import', [ClaimImportController::class, 'create'])->name('claims.import.create');
+    Route::get('/claims/import/template', [ClaimImportController::class, 'template'])->name('claims.import.template');
+    Route::post('/claims/import', [ClaimImportController::class, 'store'])->name('claims.import.store');
+    Route::get('/claims/import/{batch}', [ClaimImportController::class, 'show'])->name('claims.import.show');
+    Route::post('/claims/import/{batch}/post', [ClaimImportController::class, 'post'])->name('claims.import.post');
+    Route::delete('/claims/import/{batch}', [ClaimImportController::class, 'discard'])->name('claims.import.discard');
+
+    Route::get('/remittances', [RemittanceController::class, 'index'])->name('remittances.index');
+    Route::get('/remittances/create', [RemittanceController::class, 'create'])->name('remittances.create');
+    Route::post('/remittances', [RemittanceController::class, 'store'])->name('remittances.store');
+    Route::get('/remittances/{remittance}', [RemittanceController::class, 'show'])->name('remittances.show');
+    Route::post('/remittances/{remittance}/reverse', [RemittanceController::class, 'reverse'])->name('remittances.reverse');
+
+    Route::get('/ledger/patient', [ClaimLedgerController::class, 'patient'])->name('ledger.patient');
+    Route::get('/ledger/insurer', [ClaimLedgerController::class, 'insurer'])->name('ledger.insurer');
+});

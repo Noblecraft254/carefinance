@@ -1,0 +1,17 @@
+<?php
+// Add to routes/web.php (inside your existing auth group)
+
+use App\Http\Controllers\LedgerController;
+use App\Http\Controllers\LookupController;
+use App\Http\Controllers\SettingController;
+
+Route::middleware('auth')->group(function () {
+    Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
+    Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
+
+    Route::get('/setup/{slug}', [LookupController::class, 'index'])->name('lookups.index');
+    Route::post('/setup/{slug}', [LookupController::class, 'store'])->name('lookups.store');
+    Route::put('/setup/{slug}/{id}', [LookupController::class, 'update'])->name('lookups.update');
+
+    Route::get('/ledger', [LedgerController::class, 'index'])->name('ledger.index');
+});

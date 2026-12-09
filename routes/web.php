@@ -1,5 +1,5 @@
 <?php
-use App\Http\Controllers\{DashboardController, AccountController, SupplierController, InvoiceController, ReceiptController, ReportController};
+use App\Http\Controllers\{DashboardController, AccountController, SupplierController, InvoiceController, ReceiptController, ReportController,PayablesReportController};
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CreditNoteController;
@@ -110,6 +110,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/payables/reports/balances', [PayablesReportController::class, 'balances'])->name('payables.balances');
     Route::get('/payables/reports/ageing', [PayablesReportController::class, 'ageing'])->name('payables.ageing');
     Route::get('/payables/reports/payments', [PayablesReportController::class, 'payments'])->name('payables.payments');
+    Route::get('/payables/reports/statement', [PayablesReportController::class, 'statement'])->name('payables.statement');
 
     // Receivables
     Route::get('/debtors', [DebtorController::class, 'index'])->name('debtors.index');

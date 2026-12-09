@@ -46,6 +46,43 @@ class PayablesReportController extends Controller
         return $this->respond($request, 'List of suppliers', $report, 'reports.forms.none');
     }
 
+    /** Supplier statement: opening balance, invoices (credits), payments and credit notes (debits), running balance owed. */
+    public function statement(Request $request)
+    {
+        [$from, $to] = $this->dateRange($request, now()->startOfYear()->toDateString());
+        $suppliers = Suppliers::names();
+        asort($suppliers, SORT_NATURAL | SORT_FLAG_CASE);
+        $report = null;
+
+        if ($this->shouldRun($request)) {
+            $id = (int) $request->input('supplier_id');
+            if (! $id || ! isset($suppliers[$id])) {
+                return back()->withErrors(['supplier_id' => 'Choose a supplier.'])->withInput();
+            }
+            try { $control = Setting::account_id('trade_payables_control'); } catch (RuntimeException $e) { return $this->notMapped($e); }
+
+            $base = fn () => $this->lines($control)->where('jl.supplier_id', $id);
+            $prior = $base()->where('j.journal_date', '<', $from)->selectRaw('COALESCE(SUM(jl.credit - jl.debit),0) as bal')->value('bal');
+            $balance = (float) $prior;
+
+            $lines = $base()->whereBetween('j.journal_date', [$from, $to])->orderBy('j.journal_date')->orderBy('jl.id')
+                ->get(['jl.debit', 'jl.credit', 'jl.description', 'j.journal_no', 'j.journal_date', 'j.source_type', 'j.description as jdesc']);
+
+            $rows = [['cells' => ['', '', '', 'Opening balance', '', '', $balance]]];
+            foreach ($lines as $l) {
+                $balance += (float) $l->credit - (float) $l->debit;
+                $rows[] = ['cells' => [$this->fmtDate($l->journal_date), $l->journal_no, str_replace('_', ' ', (string) $l->source_type), $l->description ?: $l->jdesc,
+                    $l->credit > 0 ? (float) $l->credit : '', $l->debit > 0 ? (float) $l->debit : '', $balance]];
+            }
+            $rows[] = ['type' => 'total', 'cells' => ['', '', '', 'Closing balance', (float) $lines->sum('credit'), (float) $lines->sum('debit'), $balance]];
+
+            $report = ['title' => 'Supplier statement: '.$suppliers[$id], 'subtitle' => $this->fmtDate($from).' to '.$this->fmtDate($to).' | amounts owed to the supplier',
+                'columns' => ['Date', 'Reference', 'Type', 'Description', 'Invoiced / credit', 'Paid / debit', 'Balance owed'], 'numeric' => [4, 5, 6], 'rows' => $rows];
+        }
+
+        return $this->respond($request, 'Supplier statement', $report, 'reports.forms.supplier-statement', ['suppliers' => $suppliers, 'from' => $from, 'to' => $to]);
+    }
+
     public function balances(Request $request)
     {
         $asAt = $request->input('as_at', now()->toDateString());

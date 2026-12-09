@@ -51,7 +51,7 @@
                     $item('Vouchers', 'petty-cash.index'), $item('Analysis report', 'petty-cash.analysis')]],
                 ['id' => 'payables', 'label' => 'Payables', 'match' => array_merge(['payables.*'], array_column(config('hospital.payables_menu', []), 'route')), 'items' => array_merge($payItems, [
                     ['label' => 'Payables reports', 'heading' => true],
-                    $item('List of suppliers', 'payables.suppliers', true), $item('Balances', 'payables.balances', true),
+                    $item('List of suppliers', 'payables.suppliers', true),$item('Supplier statement', 'payables.statement', true), $item('Balances', 'payables.balances', true),
                     $item('Ageing analysis', 'payables.ageing', true), $item('Payment list', 'payables.payments', true)])],
                 ['id' => 'receivables', 'label' => 'Receivables', 'match' => ['debtors.*', 'rinvoices.*', 'rreceipts.*', 'rcredit.*', 'receivables.*', 'ledger.debtor'], 'items' => [
                     $item('Debtors', 'debtors.index'), $item('Invoice', 'rinvoices.index'), $item('Receipt', 'rreceipts.index'), $item('Credit notes', 'rcredit.index'),

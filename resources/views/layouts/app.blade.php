@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Hospital Accounts')</title>
+    @if (config('hospital.favicon'))<link rel="icon" href="{{ asset(config('hospital.favicon')) }}">@endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -37,7 +38,7 @@
 <body>
 <div class="shell">
     <nav class="side" aria-label="Main menu">
-        <div class="brand">{{ config('hospital.name') }}</div>
+        <div class="brand">@if (config('hospital.logo'))<img src="{{ asset(config('hospital.logo')) }}" alt="" style="height:28px" class="me-2">@endif{{ config('hospital.name') }}</div>
         @php
             $item = fn ($label, $route, $deep = false) => ['label' => $label, 'route' => $route, 'deep' => $deep];
             $payItems = collect(config('hospital.payables_menu', []))->filter(fn ($i) => \Illuminate\Support\Facades\Route::has($i['route']))->map(fn ($i) => $item($i['label'], $i['route']))->all();
@@ -51,7 +52,7 @@
                     $item('Vouchers', 'petty-cash.index'), $item('Analysis report', 'petty-cash.analysis')]],
                 ['id' => 'payables', 'label' => 'Payables', 'match' => array_merge(['payables.*'], array_column(config('hospital.payables_menu', []), 'route')), 'items' => array_merge($payItems, [
                     ['label' => 'Payables reports', 'heading' => true],
-                    $item('List of suppliers', 'payables.suppliers', true),$item('Supplier statement', 'payables.statement', true), $item('Balances', 'payables.balances', true),
+                    $item('List of suppliers', 'payables.suppliers', true), $item('Supplier statement', 'payables.statement', true), $item('Balances', 'payables.balances', true),
                     $item('Ageing analysis', 'payables.ageing', true), $item('Payment list', 'payables.payments', true)])],
                 ['id' => 'receivables', 'label' => 'Receivables', 'match' => ['debtors.*', 'rinvoices.*', 'rreceipts.*', 'rcredit.*', 'receivables.*', 'ledger.debtor'], 'items' => [
                     $item('Debtors', 'debtors.index'), $item('Invoice', 'rinvoices.index'), $item('Receipt', 'rreceipts.index'), $item('Credit notes', 'rcredit.index'),

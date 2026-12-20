@@ -11,7 +11,7 @@ class SettingController extends Controller
     public function index()
     {
         return view('settings.index', [
-            'settings' => Setting::with('account')->orderBy('id')->get(),
+            'settings' => Setting::with('account')->whereNotIn('key', PayrollSettingController::KEYS)->orderBy('id')->get(),
             'accounts' => Account::where('is_active', true)->orderBy('code')->get(),
         ]);
     }

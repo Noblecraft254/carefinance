@@ -3,10 +3,10 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-end mb-3">
     <div><h1 class="h4 mb-0">Users</h1><div class="text-muted small">{{ $online }} online now (seen in the last {{ $minutes }} minutes). Times are {{ config('app.timezone') }}.</div></div>
-    <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.activity') }}">Sign-in history</a>
+    <div><a class="btn btn-outline-secondary btn-sm" href="{{ route('roles.index') }}">Roles and permissions</a> <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.activity') }}">Sign-in history</a></div>
 </div>
 <div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
-    <thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Last sign-in</th><th>IP address</th><th>Last seen</th><th></th></tr></thead>
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>IP address</th><th>Last seen</th><th></th></tr></thead>
     <tbody>
     @foreach ($users as $u)
         @php
@@ -16,6 +16,11 @@
         @endphp
         <tr>
             <td>{{ $u->name }}</td><td>{{ $u->email }}</td>
+            <td><form method="POST" action="{{ route('admin.users.role', $u) }}" class="d-flex gap-1">@csrf
+                <select name="role_id" class="form-select form-select-sm" style="min-width:130px" aria-label="Role of {{ $u->name }}">
+                    @unless ($u->role_id)<option value="">No role</option>@endunless
+                    @foreach ($roles as $ro)<option value="{{ $ro->id }}" @selected($u->role_id == $ro->id)>{{ $ro->name }}</option>@endforeach</select>
+                <button class="btn btn-sm btn-outline-secondary">Save</button></form></td>
             <td>@if ($on)<span class="badge text-bg-success">Online</span>@else<span class="badge text-bg-secondary">Offline</span>@endif</td>
             <td>{{ $login ? $login->format('d M Y H:i') : 'Never' }}</td>
             <td>{{ $u->last_login_ip ?: '-' }}</td>

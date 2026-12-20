@@ -10,26 +10,19 @@ use Illuminate\Support\Facades\Password as PasswordBroker;
 
 class UserActivityController extends Controller
 {
-    /** HOSPITAL_ADMINS (comma separated emails) limits these screens; empty means every signed-in user. */
-    private function admin(Request $r): void
-    {
-        $admins = array_filter(array_map('trim', explode(',', strtolower((string) config('hospital.admins')))));
-        abort_if($admins && ! in_array(strtolower((string) $r->user()->email), $admins, true), 403, 'Only administrators can see this page.');
-    }
-
     public function users(Request $r)
     {
-        $this->admin($r);
         $minutes = (int) config('hospital.online_minutes', 5);
         $users = User::orderBy('name')->get();
         $online = $users->filter(fn ($u) => $u->last_seen_at && \Illuminate\Support\Carbon::parse($u->last_seen_at)->gt(now()->subMinutes($minutes)))->count();
 
-        return view('admin.users', compact('users', 'minutes', 'online'));
+        $roles = \Illuminate\Support\Facades\DB::table('roles')->orderBy('name')->get();
+
+        return view('admin.users', compact('users', 'minutes', 'online', 'roles'));
     }
 
     public function activity(Request $r)
     {
-        $this->admin($r);
         $q = LoginLog::query()->orderByDesc('id');
         if ($r->filled('user_id')) $q->where('user_id', $r->user_id);
         if ($r->filled('event')) $q->where('event', $r->event);
@@ -39,10 +32,25 @@ class UserActivityController extends Controller
         return view('admin.activity', ['rows' => $q->paginate(50)->withQueryString(), 'users' => User::orderBy('name')->get(['id', 'name', 'email'])]);
     }
 
+    public function setRole(Request $r, User $user)
+    {
+        $data = $r->validate(['role_id' => 'required|exists:roles,id']);
+        $new = DB::table('roles')->find($data['role_id']);
+        $old = $user->role_id ? DB::table('roles')->find($user->role_id) : null;
+
+        if ($old?->is_admin && ! $new->is_admin) {
+            if ($user->id === $r->user()->id) return back()->withErrors('You cannot remove your own Administrator role. Ask another administrator.');
+            if (DB::table('users')->where('role_id', $old->id)->count() <= 1) return back()->withErrors('There must be at least one Administrator.');
+        }
+        DB::table('users')->where('id', $user->id)->update(['role_id' => $new->id]);
+        LoginLog::record('role_changed', $r, $user, ($old->name ?? 'none').' to '.$new->name.', by '.$r->user()->email);
+
+        return back()->with('status', "{$user->name} is now {$new->name}.");
+    }
+
     /** Creates a one-time reset link for a user and shows it to the administrator (works without mail). */
     public function resetLink(Request $r, User $user)
     {
-        $this->admin($r);
         $token = PasswordBroker::broker()->createToken($user);
         $url = route('hospital.reset', ['token' => $token, 'email' => $user->email]);
         LoginLog::record('reset_link', $r, $user, 'issued by '.$r->user()->email);
@@ -52,7 +60,6 @@ class UserActivityController extends Controller
 
     public function status(Request $r)
     {
-        $this->admin($r);
         $uptime = null;
         if (is_readable('/proc/uptime')) $uptime = (int) explode(' ', trim(file_get_contents('/proc/uptime')))[0];
         $dbUp = null; $dbVersion = null;

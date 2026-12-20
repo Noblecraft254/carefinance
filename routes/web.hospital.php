@@ -3,7 +3,17 @@
 // Paste the contents inside your auth group in routes/web.php, or add at the bottom:
 //   require __DIR__.'/web.hospital.php';
 
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\UserActivityController;
+use App\Http\Controllers\RoleController;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\TrackActivity;
+use App\Http\Controllers\BankEntryController;
 use App\Http\Controllers\BankingController;
+use App\Http\Controllers\BankReconciliationController;
+use App\Http\Controllers\CashierShiftController;
+
 use App\Http\Controllers\ClaimBatchController;
 use App\Http\Controllers\ClaimController;
 use App\Http\Controllers\ClaimImportController;
@@ -26,11 +36,17 @@ use App\Http\Controllers\ReceivableReceiptController;
 use App\Http\Controllers\ReceivablesReportController;
 use App\Http\Controllers\RemittanceController;
 use App\Http\Controllers\SettingController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\PasswordResetController;
-use App\Http\Controllers\UserActivityController;
-use App\Http\Middleware\TrackActivity;
+use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\PayItemController;
+use App\Http\Controllers\PayrollRateController;
+use App\Http\Controllers\PayrollRemitController;
+use App\Http\Controllers\PayrollReportController;
+use App\Http\Controllers\PayrollRunController;
+use App\Http\Controllers\PayrollSettingController;
+use App\Http\Controllers\StaffLoanController;
+use App\Http\Controllers\DepartmentController;
 
+use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
     Route::get('/hospital', DashboardController::class)->name('dashboard');   // point '/' or '/home' here if you like
@@ -145,4 +161,57 @@ Route::middleware('auth')->group(function () {
     Route::get('/receivables/reports/balances', [ReceivablesReportController::class, 'balances'])->name('receivables.balances');
     Route::get('/receivables/reports/ageing', [ReceivablesReportController::class, 'ageing'])->name('receivables.ageing');
     Route::get('/receivables/reports/receipts', [ReceivablesReportController::class, 'receipts'])->name('receivables.receipts');
+    // Payroll
+    Route::get('/payroll/employees', [EmployeeController::class, 'index'])->name('payroll.employees.index');
+    Route::get('/payroll/employees/create', [EmployeeController::class, 'create'])->name('payroll.employees.create');
+    Route::post('/payroll/employees', [EmployeeController::class, 'store'])->name('payroll.employees.store');
+    Route::get('/payroll/employees/{employee}/edit', [EmployeeController::class, 'edit'])->name('payroll.employees.edit');
+    Route::put('/payroll/employees/{employee}', [EmployeeController::class, 'update'])->name('payroll.employees.update');
+    Route::post('/payroll/employees/{employee}/items', [EmployeeController::class, 'itemStore'])->name('payroll.employees.items.store');
+    Route::delete('/payroll/employees/{employee}/items/{row}', [EmployeeController::class, 'itemDestroy'])->name('payroll.employees.items.destroy');
+
+    Route::get('/payroll/loans', [StaffLoanController::class, 'index'])->name('payroll.loans.index');
+    Route::post('/payroll/loans', [StaffLoanController::class, 'store'])->name('payroll.loans.store');
+    Route::post('/payroll/loans/{loan}/reverse', [StaffLoanController::class, 'reverse'])->name('payroll.loans.reverse');
+
+    Route::get('/payroll/months', [PayrollRunController::class, 'index'])->name('payroll.runs.index');
+    Route::post('/payroll/months', [PayrollRunController::class, 'store'])->name('payroll.runs.store');
+    Route::get('/payroll/months/{run}', [PayrollRunController::class, 'show'])->name('payroll.runs.show');
+    Route::post('/payroll/months/{run}/recalculate', [PayrollRunController::class, 'recalc'])->name('payroll.runs.recalc');
+    Route::post('/payroll/months/{run}/adjustments', [PayrollRunController::class, 'adjust'])->name('payroll.runs.adjust');
+    Route::delete('/payroll/months/{run}/adjustments/{adjustment}', [PayrollRunController::class, 'adjustRemove'])->name('payroll.runs.adjust.remove');
+    Route::post('/payroll/months/{run}/close', [PayrollRunController::class, 'verify'])->name('payroll.runs.verify');
+    Route::post('/payroll/months/{run}/reverse', [PayrollRunController::class, 'reverse'])->name('payroll.runs.reverse');
+    Route::post('/payroll/months/{run}/cancel', [PayrollRunController::class, 'cancel'])->name('payroll.runs.cancel');
+    Route::post('/payroll/months/{run}/pay', [PayrollRunController::class, 'pay'])->name('payroll.runs.pay');
+    Route::get('/payroll/months/{run}/bank-file', [PayrollRunController::class, 'bankfile'])->name('payroll.runs.bankfile');
+    Route::get('/payroll/months/{run}/payslips', [PayrollRunController::class, 'payslips'])->name('payroll.runs.payslips');
+    Route::get('/payroll/months/{run}/payslips/{slip}', [PayrollRunController::class, 'payslip'])->name('payroll.runs.payslip');
+    Route::post('/payroll/payments/{journal}/reverse', [PayrollRunController::class, 'paymentReverse'])->name('payroll.payments.reverse');
+
+    Route::get('/payroll/remittances', [PayrollRemitController::class, 'index'])->name('payroll.remit.index');
+    Route::post('/payroll/remittances', [PayrollRemitController::class, 'store'])->name('payroll.remit.store');
+    Route::post('/payroll/remittances/{remittance}/reverse', [PayrollRemitController::class, 'reverse'])->name('payroll.remit.reverse');
+
+    Route::get('/payroll/reports/schedule', [PayrollReportController::class, 'schedule'])->name('payroll.reports.schedule');
+    Route::get('/payroll/reports/bank-paying', [PayrollReportController::class, 'bank'])->name('payroll.reports.bank');
+    Route::get('/payroll/reports/deductions', [PayrollReportController::class, 'deductions'])->name('payroll.reports.deductions');
+    Route::get('/payroll/reports/paye', [PayrollReportController::class, 'paye'])->name('payroll.reports.paye');
+    Route::get('/payroll/reports/nssf', [PayrollReportController::class, 'nssf'])->name('payroll.reports.nssf');
+    Route::get('/payroll/reports/shif', [PayrollReportController::class, 'shif'])->name('payroll.reports.shif');
+    Route::get('/payroll/reports/housing-levy', [PayrollReportController::class, 'housing'])->name('payroll.reports.housing');
+
+    Route::get('/payroll/settings', [PayrollSettingController::class, 'index'])->name('payroll.settings');
+    Route::post('/payroll/settings', [PayrollSettingController::class, 'update'])->name('payroll.settings.save');
+    Route::get('/payroll/settings/rates', [PayrollRateController::class, 'index'])->name('payroll.rates');
+    Route::post('/payroll/settings/rates', [PayrollRateController::class, 'saveRate'])->name('payroll.rates.save');
+    Route::post('/payroll/settings/rates/bands', [PayrollRateController::class, 'saveBands'])->name('payroll.rates.bands');
+    Route::get('/payroll/settings/departments', [DepartmentController::class, 'index'])->name('payroll.departments.index');
+    Route::post('/payroll/settings/departments', [DepartmentController::class, 'store'])->name('payroll.departments.store');
+    Route::put('/payroll/settings/departments/{department}', [DepartmentController::class, 'update'])->name('payroll.departments.update');
+    Route::delete('/payroll/settings/departments/{department}', [DepartmentController::class, 'destroy'])->name('payroll.departments.destroy');
+    Route::get('/payroll/settings/items', [PayItemController::class, 'index'])->name('payroll.items.index');
+    Route::post('/payroll/settings/items', [PayItemController::class, 'store'])->name('payroll.items.store');
+    Route::put('/payroll/settings/items/{item}', [PayItemController::class, 'update'])->name('payroll.items.update');
+
 });

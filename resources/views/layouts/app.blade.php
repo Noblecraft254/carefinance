@@ -64,15 +64,34 @@
                     ['label' => 'Receivables reports', 'heading' => true],
                     $item('List of debtors', 'receivables.debtors', true), $item('Balances', 'receivables.balances', true),
                     $item('Ageing analysis', 'receivables.ageing', true), $item('Receipt list', 'receivables.receipts', true)]],
+                ['id' => 'payroll', 'label' => 'Payroll', 'match' => ['payroll.*'], 'items' => [
+                    $item('Employees', 'payroll.employees.index'), $item('Staff loans and advances', 'payroll.loans.index'), $item('Payroll months', 'payroll.runs.index'), $item('Statutory remittances', 'payroll.remit.index'),
+                    ['label' => 'Payroll reports', 'heading' => true],
+                    $item('Monthly schedule', 'payroll.reports.schedule', true), $item('Deductions report', 'payroll.reports.deductions', true), $item('Bank paying report', 'payroll.reports.bank', true), $item('PAYE schedule', 'payroll.reports.paye', true), $item('NSSF schedule', 'payroll.reports.nssf', true),
+                    $item('SHIF schedule', 'payroll.reports.shif', true), $item('Housing levy schedule', 'payroll.reports.housing', true),
+                    ['label' => 'Payroll settings', 'heading' => true],
+                    $item('Accounts', 'payroll.settings', true), $item('Rates and PAYE scale', 'payroll.rates', true), $item('Allowances and deductions', 'payroll.items.index', true), $item('Departments', 'payroll.departments.index', true)]],
                 ['id' => 'gl', 'label' => 'General ledger', 'match' => ['gl.*', 'journals.*', 'ledger.index'], 'items' => [
                     $item('Trial balance', 'gl.trial'), $item('Income statement', 'gl.income'), $item('Balance sheet', 'gl.balance'), $item('Cash flow', 'gl.cashflow'),
                     $item('Account statement', 'ledger.index'), $item('Journals', 'journals.index'), $item('Opening balances', 'journals.opening')]],
-                ['id' => 'setup', 'label' => 'Setup', 'match' => ['settings.*', 'lookups.*', 'shifts.settings*', 'admin.*', 'account.*'], 'items' => [
+                ['id' => 'setup', 'label' => 'Setup', 'match' => ['settings.*', 'lookups.*', 'shifts.settings*', 'admin.*', 'account.*', 'roles.*'], 'items' => [
                     $item('Control accounts', 'settings.index'), ['label' => 'Cost centres', 'route' => 'lookups.index', 'param' => 'cost-centers'],
-                    ['label' => 'Payees', 'route' => 'lookups.index', 'param' => 'payees'], ['label' => 'Cashiers', 'route' => 'lookups.index', 'param' => 'cashiers'], $item('Shift cashbooks', 'shifts.settings'), $item('Users and activity', 'admin.users'), $item('System status', 'admin.status'), ['label' => 'Cashbooks', 'route' => 'lookups.index', 'param' => 'cashbooks']]],
+                    ['label' => 'Payees', 'route' => 'lookups.index', 'param' => 'payees'], ['label' => 'Cashiers', 'route' => 'lookups.index', 'param' => 'cashiers'], $item('Shift cashbooks', 'shifts.settings'), $item('Users and activity', 'admin.users'), $item('System status', 'admin.status'), $item('Roles and permissions', 'roles.index'), ['label' => 'Cashbooks', 'route' => 'lookups.index', 'param' => 'cashbooks']]],
             ];
+            // Role permissions: hide items the user's role may not use, then any heading or group left empty.
+            $authUser = auth()->user();
+            $menu = collect($menu)->map(function ($g) use ($authUser) {
+                $items = collect($g['items'])->filter(fn ($i) => ! empty($i['heading']) || \App\Support\Perm::canRoute($authUser, $i['route'], $i['param'] ?? null))->values()->all();
+                $clean = [];
+                foreach ($items as $k => $i) {
+                    if (! empty($i['heading']) && (! isset($items[$k + 1]) || ! empty($items[$k + 1]['heading']))) continue;
+                    $clean[] = $i;
+                }
+                $g['items'] = $clean;
+                return $g;
+            })->filter(fn ($g) => collect($g['items'])->contains(fn ($i) => empty($i['heading'])))->values()->all();
         @endphp
-        <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Dashboard</a>
+        @if (\App\Support\Perm::canRoute($authUser, 'dashboard'))<a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Dashboard</a>@endif
         <div id="sideMenu">
         @foreach ($menu as $g)
             @php $open = collect($g['match'])->contains(fn ($p) => request()->routeIs($p)); @endphp
@@ -89,11 +108,11 @@
             </div>
         @endforeach
         </div>
-        <a href="#" class="soon">Payroll</a>
         @auth
         <div class="usr">
             <div class="small text-white">{{ auth()->user()->name }}</div>
             <div class="small" style="color:#8fa9b2">{{ auth()->user()->email }}</div>
+            <div class="small" style="color:#8fa9b2">Role: {{ \App\Support\Perm::role(auth()->user())->name ?? 'none' }}</div>
             <div class="mt-2 d-flex gap-2">
                 <a href="{{ route('account.password') }}" class="btn btn-sm btn-outline-light py-0 px-2" style="display:inline-block">Password</a>
                 <form method="POST" action="{{ route('hospital.logout') }}" class="m-0">@csrf<button class="btn btn-sm btn-light py-0 px-2">Sign out</button></form>

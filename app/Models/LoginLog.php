@@ -14,6 +14,7 @@ class LoginLog extends Model
     public const EVENTS = [
         'login' => 'Signed in', 'logout' => 'Signed out', 'password_changed' => 'Changed password',
         'reset_link' => 'Reset link issued', 'password_reset' => 'Password reset',
+        'role_changed' => 'Role changed', 'denied' => 'Access denied',
     ];
 
     public static function record(string $event, ?Request $r = null, $user = null, ?string $note = null): void

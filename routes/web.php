@@ -18,11 +18,15 @@ use App\Http\Controllers\DebtorController;
 use App\Http\Controllers\DebtorLedgerController;
 use App\Http\Controllers\ReceivableInvoiceController;
 use App\Http\Controllers\ReceivableReceiptController;
-use App\Http\Controllers\BankReconciliationController;
-use App\Http\Controllers\CashierShiftController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\UserActivityController;
+use App\Http\Controllers\RoleController;
+use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\TrackActivity;
+use App\Http\Controllers\BankEntryController;
+use App\Http\Controllers\BankReconciliationController;
+use App\Http\Controllers\CashierShiftController;
+
 
 // Wrap in ->middleware('auth') once you install your auth scaffolding (Breeze, your existing one, etc.)
 Route::get('/login', [LoginController::class, 'showLogin'])->name('login');
@@ -40,12 +44,17 @@ Route::get('/reset-password/{token}', [PasswordResetController::class, 'form'])-
 Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1')->name('hospital.reset.save');
 
 Route::middleware(['auth'])->group(function () {
-    // Account, sign-out, administration
     Route::post('/sign-out', [AccountController::class, 'logout'])->name('hospital.logout');
     Route::get('/account/password', [AccountController::class, 'password'])->name('account.password');
     Route::post('/account/password', [AccountController::class, 'updatePassword'])->name('account.password.update');
     Route::get('/admin/users', [UserActivityController::class, 'users'])->name('admin.users');
     Route::post('/admin/users/{user}/reset-link', [UserActivityController::class, 'resetLink'])->name('admin.users.reset');
+    Route::post('/admin/users/{user}/role', [UserActivityController::class, 'setRole'])->name('admin.users.role');
+    Route::get('/admin/roles', [RoleController::class, 'index'])->name('roles.index');
+    Route::post('/admin/roles', [RoleController::class, 'store'])->name('roles.store');
+    Route::get('/admin/roles/{role}', [RoleController::class, 'edit'])->name('roles.edit');
+    Route::put('/admin/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+    Route::delete('/admin/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
     Route::get('/admin/activity', [UserActivityController::class, 'activity'])->name('admin.activity');
     Route::get('/admin/status', [UserActivityController::class, 'status'])->name('admin.status');
 

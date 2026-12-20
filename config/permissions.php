@@ -17,6 +17,7 @@ return [
         'reversals' => $i('Reverse, cancel or reopen posted entries', 'Actions', ['*.reverse', '*.cancel', '*.reopen']),
 
         'dashboard' => $i('Dashboard', 'Dashboard', ['dashboard']),
+        'dashboard.staff' => $i('Dashboard: staff numbers and male/female analysis', 'Dashboard', []),
 
         // ---- Insurance ----
         'insurances.index'       => $i('Insurance companies', 'Insurance', ['insurances.*']),
@@ -109,7 +110,7 @@ return [
         'Administrator' => ['admin' => true, 'description' => 'Full access, including roles and users.', 'keys' => '*'],
         'Accountant' => ['description' => 'All accounting work. No role, user or server administration.', 'keys' => '*', 'except' => ['roles.index', 'admin.users', 'admin.status']],
         'Manager' => ['description' => 'Views everything, verifies and approves, does not post or edit setup.', 'keys' => [
-            'dashboard', 'verify', 'insurances.index', 'claims.index', 'claims.batches.index', 'remittances.index', 'discounts.index', 'ledger.insurer', 'ledger.patient',
+            'dashboard', 'dashboard.staff', 'verify', 'insurances.index', 'claims.index', 'claims.batches.index', 'remittances.index', 'discounts.index', 'ledger.insurer', 'ledger.patient',
             'banking.recon.index', 'banking.cashbooks', 'banking.ledger', 'shifts.index', 'shifts.summary', 'petty-cash.analysis', 'petty-cash.index',
             'suppliers.index', 'invoices.index', 'receipts.index', 'credit-notes.index', 'payables.suppliers', 'payables.statement', 'payables.balances', 'payables.ageing', 'payables.payments',
             'debtors.index', 'rinvoices.index', 'rreceipts.index', 'rcredit.index', 'ledger.debtor', 'receivables.debtors', 'receivables.balances', 'receivables.ageing', 'receivables.receipts',

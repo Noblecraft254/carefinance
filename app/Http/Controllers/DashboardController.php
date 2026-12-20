@@ -9,9 +9,11 @@ use App\Models\PettyCashVoucher;
 use App\Models\ReceivableInvoice;
 use App\Models\Setting;
 use App\Services\CashbookService;
+use App\Support\Perm;
 use App\Support\Suppliers;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 class DashboardController extends Controller
@@ -97,7 +99,23 @@ class DashboardController extends Controller
 
         $cashbooks = Cashbook::where('is_active', true)->orderBy('type')->orderBy('name')->get()->map(fn ($cb) => ['name' => $cb->name, 'type' => $cb->type, 'balance' => $cash->balance($cb)]);
 
+        // ---- staff (only for roles with the 'dashboard.staff' permission) ----
+        $staff = null;
+        if (Perm::can(auth()->user(), 'dashboard.staff') && Schema::hasTable('employees')) {
+            $g = "CASE WHEN UPPER(LEFT(TRIM(e.gender),1)) = 'M' THEN 'male' WHEN UPPER(LEFT(TRIM(e.gender),1)) = 'F' THEN 'female' ELSE 'unknown' END";
+            $tot = DB::table('employees as e')->where('e.is_active', true)->selectRaw("$g g, COUNT(*) n")->groupBy('g')->pluck('n', 'g');
+            $dep = DB::table('employees as e')->leftJoin('departments as d', 'd.id', '=', 'e.department_id')->where('e.is_active', true)
+                ->selectRaw("COALESCE(d.name, 'No department') dept, SUM($g = 'male') m, SUM($g = 'female') f, SUM($g = 'unknown') u, COUNT(*) n")->groupBy('dept')->orderByDesc('n')->limit(12)->get();
+            $staff = [
+                'total' => (int) $tot->sum(), 'male' => (int) ($tot['male'] ?? 0), 'female' => (int) ($tot['female'] ?? 0), 'unknown' => (int) ($tot['unknown'] ?? 0),
+                'inactive' => (int) DB::table('employees')->where('is_active', false)->count(),
+                'chart' => ['genders' => [(int) ($tot['male'] ?? 0), (int) ($tot['female'] ?? 0), (int) ($tot['unknown'] ?? 0)],
+                    'depts' => ['labels' => $dep->pluck('dept')->all(), 'male' => $dep->pluck('m')->map(fn ($v) => (int) $v)->all(), 'female' => $dep->pluck('f')->map(fn ($v) => (int) $v)->all(), 'unknown' => $dep->pluck('u')->map(fn ($v) => (int) $v)->all()]],
+            ];
+        }
+
         return view('dashboard.index', [
+            'staff' => $staff,
             'claimsOutstanding' => $claimsOutstanding, 'insuranceLedger' => $insuranceLedger,
             'claimedThisMonth' => $claimedThisMonth, 'receivedThisMonth' => $receivedThisMonth, 'discountedThisMonth' => $discountedThisMonth,
             'payables' => $payables, 'receivables' => $receivables, 'pettyOnHand' => $pettyOnHand, 'petty' => $petty,

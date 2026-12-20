@@ -48,6 +48,21 @@
     </div></div>
 </div>
 
+@if ($staff)
+<div class="row g-3 mt-0 mb-3">
+    <div class="col-lg-4"><div class="card p-3 h-100"><h2 class="h6">Staff</h2>
+        <div class="fs-4">{{ number_format($staff['total']) }} <span class="fs-6 text-muted">active</span></div>
+        <table class="table table-sm mb-2 mt-2"><tbody>
+            <tr><td>Male</td><td class="num">{{ $staff['male'] }}</td><td class="num text-muted">{{ $staff['total'] ? round($staff['male'] / $staff['total'] * 100) : 0 }}%</td></tr>
+            <tr><td>Female</td><td class="num">{{ $staff['female'] }}</td><td class="num text-muted">{{ $staff['total'] ? round($staff['female'] / $staff['total'] * 100) : 0 }}%</td></tr>
+            @if ($staff['unknown'])<tr><td>Gender not recorded</td><td class="num">{{ $staff['unknown'] }}</td><td class="num text-muted">{{ round($staff['unknown'] / $staff['total'] * 100) }}%</td></tr>@endif
+        </tbody></table>
+        <div class="chart-box"><canvas id="ch-gender" role="img" aria-label="Active staff by gender"></canvas></div>
+        <div class="small text-muted mt-2">{{ $staff['inactive'] }} inactive (left or suspended) not counted.</div></div></div>
+    <div class="col-lg-8"><div class="card p-3 h-100"><h2 class="h6">Staff by department and gender</h2><div class="chart-box" style="height:300px"><canvas id="ch-dept-gender" role="img" aria-label="Active staff by department, male and female"></canvas></div></div></div>
+</div>
+@endif
+
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
@@ -67,6 +82,13 @@
     new Chart('ch-claim-age', {type: 'doughnut', data: {labels: ageLabels, datasets: [{data: C.claimAgeing, backgroundColor: ageColors}]}, options: base});
     new Chart('ch-rec-age', {type: 'doughnut', data: {labels: ageLabels, datasets: [{data: C.receivableAgeing, backgroundColor: ageColors}]}, options: base});
     new Chart('ch-spend', {type: 'doughnut', data: {labels: C.spend.labels, datasets: [{data: C.spend.data, backgroundColor: palette}]}, options: base});
+    @if ($staff)
+    const S = @json($staff['chart']);
+    new Chart('ch-gender', {type: 'doughnut', data: {labels: ['Male', 'Female', 'Not recorded'], datasets: [{data: S.genders, backgroundColor: ['#1f6f8b', '#c8553d', '#9aa5ad']}]}, options: base});
+    new Chart('ch-dept-gender', {type: 'bar', data: {labels: S.depts.labels, datasets: [
+        {label: 'Male', data: S.depts.male, backgroundColor: '#1f6f8b'}, {label: 'Female', data: S.depts.female, backgroundColor: '#c8553d'}, {label: 'Not recorded', data: S.depts.unknown, backgroundColor: '#9aa5ad'}]},
+        options: {...base, scales: {x: {stacked: true}, y: {stacked: true, ticks: {precision: 0}}}}});
+    @endif
     new Chart('ch-suppliers', {type: 'bar', data: {labels: C.suppliers.labels, datasets: [{label: 'Owed', data: C.suppliers.data, backgroundColor: '#c8553d'}]},
         options: {...base, indexAxis: 'y', plugins: {legend: {display: false}}, scales: {x: axis}}});
 </script>

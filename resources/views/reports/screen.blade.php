@@ -3,13 +3,13 @@
 @section('content')
 <h1 class="h4 mb-3">{{ $title }}</h1>
 
-<form method="GET" class="card p-3 mb-3">
+<form method="GET" class="card p-3 mb-3" data-report-form data-title="{{ $title }}">
     <div class="row g-2 align-items-end">
         @include($formView, $formData)
     </div>
     <div class="d-flex flex-wrap gap-2 mt-3">
         <button class="btn btn-primary" name="run" value="1">Show</button>
-        <button class="btn btn-outline-secondary" name="print" value="1" formtarget="_blank">Print preview</button>
+        <button class="btn btn-outline-secondary" name="print" value="1">Print</button>
         <button class="btn btn-outline-secondary" name="export" value="1">Export to Excel</button>
     </div>
 </form>

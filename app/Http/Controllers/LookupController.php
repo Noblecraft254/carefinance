@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Account;
 use App\Models\Cashbook;
+use App\Models\Cashier;
 use App\Models\CostCenter;
 use App\Models\Payee;
 use Illuminate\Http\Request;
@@ -27,6 +28,11 @@ class LookupController extends Controller
                 'model' => Payee::class, 'title' => 'Payees',
                 'fields' => ['name' => ['Name', 'text'], 'phone' => ['Phone', 'text']],
                 'rules' => fn ($id) => ['name' => ['required', 'max:255'], 'phone' => ['nullable', 'max:30']],
+            ],
+            'cashiers' => [
+                'model' => Cashier::class, 'title' => 'Cashiers',
+                'fields' => ['name' => ['Name', 'text'], 'staff_no' => ['Staff no.', 'text'], 'phone' => ['Phone', 'text']],
+                'rules' => fn ($id) => ['name' => ['required', 'max:255'], 'staff_no' => ['nullable', 'max:30'], 'phone' => ['nullable', 'max:30']],
             ],
             'cashbooks' => [
                 'model' => Cashbook::class, 'title' => 'Cashbooks',

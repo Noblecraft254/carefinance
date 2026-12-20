@@ -4,6 +4,14 @@ return [
     // Printed at the top of every report and voucher.
     'name' => env('HOSPITAL_NAME', 'Hospital'),
 
+    // true: the person who captured a cashier shift report cannot verify it.
+    'shift_separate_verifier' => env('HOSPITAL_SHIFT_SEPARATE_VERIFIER', false),
+
+    // Comma separated emails allowed to see Users and activity and System status. Empty = every signed-in user.
+    'admins' => env('HOSPITAL_ADMINS'),
+    // A user counts as online if seen within this many minutes.
+    'online_minutes' => env('HOSPITAL_ONLINE_MINUTES', 5),
+
     // Paths inside your public folder, e.g. HOSPITAL_FAVICON=favicon.ico and HOSPITAL_LOGO=images/logo.png. Leave empty for none.
     'favicon' => env('HOSPITAL_FAVICON'),
     'logo' => env('HOSPITAL_LOGO'),

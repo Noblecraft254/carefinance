@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title')</title>
     <style>
-        body { font-family: 'Segoe UI', Arial, sans-serif; color:#111; margin:24px; font-size:12px; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; color:#111; margin:{{ request()->boolean('embed') ? '12px' : '24px' }}; font-size:12px; }
         h1 { font-size:18px; margin:0; } h2 { font-size:15px; margin:2px 0 4px; font-weight:600; }
         .muted { color:#555; } .small { font-size:11px; }
         table { width:100%; border-collapse:collapse; margin:10px 0; }
@@ -21,8 +21,12 @@
     </style>
 </head>
 <body>
-    <div class="toolbar"><button onclick="window.print()">Print</button> <button onclick="window.close()">Close</button></div>
+    @unless (request()->boolean('embed'))
+        <div class="toolbar"><button onclick="window.print()">Print</button> <button onclick="window.close()">Close</button> <a href="{{ url('/hospital') }}">Back to the system</a></div>
+    @endunless
     @yield('content')
-    <script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));</script>
+    @unless (request()->boolean('embed'))
+        <script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));</script>
+    @endunless
 </body>
 </html>

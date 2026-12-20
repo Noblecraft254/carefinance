@@ -18,6 +18,9 @@ class SettingsSeeder extends Seeder
             'payee_reimbursement'       => 'Payee reimbursement payable account',
             'default_bank'              => 'Default bank account',
             'claims_discount'           => 'Insurance discounts account (debited on discounts)',
+            'bank_interest_income'      => 'Bank interest income account (credited on bank interest)',
+            'bank_charges_expense'      => 'Bank charges expense account (debited on bank charges)',
+            'cashier_revenue'           => 'Cashier collections revenue account (credited when a shift is verified)',
             'receivables_credit_note'   => 'Other receivables credit notes account (debited on credit notes)',
         ];
         foreach ($keys as $key => $label) {

@@ -6,7 +6,7 @@
     <h1 class="h4 mb-0">{{ $v->pcv_no }} <span class="badge text-bg-{{ $colour }} fs-6 align-middle">{{ $label }}</span></h1>
     <div class="d-flex gap-2">
         <a class="btn btn-outline-secondary" href="{{ route('petty-cash.index') }}">Back to vouchers</a>
-        <a class="btn btn-outline-secondary" href="{{ route('petty-cash.print', $v) }}" target="_blank">Print voucher</a>
+        <a class="btn btn-outline-secondary" href="{{ route('petty-cash.print', $v) }}" data-dialog="{{ route('petty-cash.print', $v) }}" data-dialog-title="{{ $v->verified_at ? 'Petty cash voucher' : 'Cash requisition voucher' }} {{ $v->pcv_no }}">Print voucher</a>
         @if ($v->status === 'requested')
             <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editModal">Edit requisition</button>
         @endif

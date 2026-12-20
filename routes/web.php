@@ -18,13 +18,37 @@ use App\Http\Controllers\DebtorController;
 use App\Http\Controllers\DebtorLedgerController;
 use App\Http\Controllers\ReceivableInvoiceController;
 use App\Http\Controllers\ReceivableReceiptController;
+use App\Http\Controllers\BankReconciliationController;
+use App\Http\Controllers\CashierShiftController;
+use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\UserActivityController;
+use App\Http\Middleware\TrackActivity;
 
 // Wrap in ->middleware('auth') once you install your auth scaffolding (Breeze, your existing one, etc.)
 Route::get('/login', [LoginController::class, 'showLogin'])->name('login');
 Route::post('/login', [LoginController::class, 'login']);
 Route::post('/login', [LoginController::class, 'login'])->name('login.submit');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout'); 
+
+// Forgot / reset password (for people who are signed out)
+Route::middleware('guest')->group(function () {
+    Route::get('/forgot-password', [PasswordResetController::class, 'forgot'])->name('hospital.forgot');
+    Route::post('/forgot-password', [PasswordResetController::class, 'send'])->middleware('throttle:5,1')->name('hospital.forgot.send');
+});
+// Reset page also works if someone is still signed in on that browser
+Route::get('/reset-password/{token}', [PasswordResetController::class, 'form'])->name('hospital.reset');
+Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1')->name('hospital.reset.save');
+
 Route::middleware(['auth'])->group(function () {
+    // Account, sign-out, administration
+    Route::post('/sign-out', [AccountController::class, 'logout'])->name('hospital.logout');
+    Route::get('/account/password', [AccountController::class, 'password'])->name('account.password');
+    Route::post('/account/password', [AccountController::class, 'updatePassword'])->name('account.password.update');
+    Route::get('/admin/users', [UserActivityController::class, 'users'])->name('admin.users');
+    Route::post('/admin/users/{user}/reset-link', [UserActivityController::class, 'resetLink'])->name('admin.users.reset');
+    Route::get('/admin/activity', [UserActivityController::class, 'activity'])->name('admin.activity');
+    Route::get('/admin/status', [UserActivityController::class, 'status'])->name('admin.status');
+
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::resource('accounts', AccountController::class)->except('show');
     Route::resource('suppliers', SupplierController::class)->except('show');
@@ -104,6 +128,32 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/banking/transfers/{transfer}/reverse', [BankingController::class, 'reverse'])->name('banking.reverse');
     Route::get('/banking/cashbooks', [BankingController::class, 'cashbooks'])->name('banking.cashbooks');
     Route::get('/banking/ledger', [BankingController::class, 'ledger'])->name('banking.ledger');
+
+    // Bank entries (interest, charges), bank reconciliation, cashier shifts
+    Route::get('/banking/entries', [BankEntryController::class, 'index'])->name('banking.entries.index');
+    Route::post('/banking/entries', [BankEntryController::class, 'store'])->name('banking.entries.store');
+    Route::post('/banking/entries/{entry}/reverse', [BankEntryController::class, 'reverse'])->name('banking.entries.reverse');
+
+    Route::get('/banking/reconciliation', [BankReconciliationController::class, 'index'])->name('banking.recon.index');
+    Route::post('/banking/reconciliation', [BankReconciliationController::class, 'store'])->name('banking.recon.store');
+    Route::get('/banking/reconciliation/{reconciliation}', [BankReconciliationController::class, 'show'])->name('banking.recon.show');
+    Route::post('/banking/reconciliation/{reconciliation}', [BankReconciliationController::class, 'save'])->name('banking.recon.save');
+    Route::get('/banking/reconciliation/{reconciliation}/print', [BankReconciliationController::class, 'print'])->name('banking.recon.print');
+    Route::post('/banking/reconciliation/{reconciliation}/reopen', [BankReconciliationController::class, 'reopen'])->name('banking.recon.reopen');
+    Route::delete('/banking/reconciliation/{reconciliation}', [BankReconciliationController::class, 'discard'])->name('banking.recon.discard');
+
+    Route::get('/cashier/shifts', [CashierShiftController::class, 'index'])->name('shifts.index');
+    Route::get('/cashier/shifts/create', [CashierShiftController::class, 'create'])->name('shifts.create');
+    Route::get('/cashier/summary', [CashierShiftController::class, 'summary'])->name('shifts.summary');
+    Route::post('/cashier/shifts', [CashierShiftController::class, 'store'])->name('shifts.store');
+    Route::get('/cashier/shifts/{shift}/edit', [CashierShiftController::class, 'edit'])->name('shifts.edit');
+    Route::put('/cashier/shifts/{shift}', [CashierShiftController::class, 'update'])->name('shifts.update');
+    Route::get('/cashier/shifts/{shift}/print', [CashierShiftController::class, 'print'])->name('shifts.print');
+    Route::post('/cashier/shifts/{shift}/verify', [CashierShiftController::class, 'verify'])->name('shifts.verify');
+    Route::post('/cashier/shifts/{shift}/reverse', [CashierShiftController::class, 'reverse'])->name('shifts.reverse');
+    Route::get('/cashier/settings', [CashierShiftController::class, 'settings'])->name('shifts.settings');
+    Route::post('/cashier/settings', [CashierShiftController::class, 'saveSettings'])->name('shifts.settings.save');
+    Route::post('/cashier/shifts/{shift}/cancel', [CashierShiftController::class, 'cancel'])->name('shifts.cancel');
 
     // Payables reports (your existing payables routes stay as they are)
     Route::get('/payables/reports/suppliers', [PayablesReportController::class, 'suppliers'])->name('payables.suppliers');

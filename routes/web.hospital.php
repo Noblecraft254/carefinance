@@ -27,6 +27,10 @@ use App\Http\Controllers\ReceivablesReportController;
 use App\Http\Controllers\RemittanceController;
 use App\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\UserActivityController;
+use App\Http\Middleware\TrackActivity;
+
 
 Route::middleware('auth')->group(function () {
     Route::get('/hospital', DashboardController::class)->name('dashboard');   // point '/' or '/home' here if you like

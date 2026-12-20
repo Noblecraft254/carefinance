@@ -26,6 +26,7 @@
         .side .sub a { padding-left:2.1rem; font-size:.93rem; }
         .side .sub a.deep { padding-left:3rem; font-size:.88rem; }
         .side .sub .label { padding:.4rem 1.25rem .1rem 2.1rem; font-size:.78rem; color:#8fa9b2; }
+        .side .usr { margin-top:1.25rem; padding:1rem 1.25rem 0; border-top:1px solid rgba(255,255,255,.12); }
         .chart-box { position:relative; height:240px; }
         .main { flex:1; padding:1.75rem 2rem; min-width:0; }
         .num { font-variant-numeric:tabular-nums; text-align:right; }
@@ -46,8 +47,11 @@
                 ['id' => 'insurance', 'label' => 'Insurance', 'match' => ['insurances.*', 'claims.*', 'remittances.*', 'discounts.*', 'ledger.insurer', 'ledger.patient'], 'items' => [
                     $item('Insurance companies', 'insurances.index'), $item('Claims', 'claims.index'), $item('Claim batches', 'claims.batches.index'), $item('Remittances / receipts', 'remittances.index'),
                     $item('Discounts', 'discounts.index'), $item('Insurance ledger', 'ledger.insurer'), $item('Patient ledger', 'ledger.patient')]],
-                ['id' => 'banking', 'label' => 'Banking', 'match' => ['banking.*'], 'items' => [
-                    $item('Transfers', 'banking.transfers'), $item('Cashbook balances', 'banking.cashbooks'), $item('Cashbook ledger', 'banking.ledger')]],
+                ['id' => 'banking', 'label' => 'Banking', 'match' => ['banking.*', 'shifts.*'], 'items' => [
+                    $item('Transfers', 'banking.transfers'), $item('Bank entries', 'banking.entries.index'), $item('Bank reconciliation', 'banking.recon.index'),
+                    $item('Cashbook balances', 'banking.cashbooks'), $item('Cashbook ledger', 'banking.ledger'),
+                    ['label' => 'Cashier', 'heading' => true],
+                    $item('Shift reports', 'shifts.index', true), $item('Shift summary', 'shifts.summary', true)]],
                 ['id' => 'petty', 'label' => 'Petty cash', 'match' => ['petty-cash.*'], 'items' => [
                     $item('Vouchers', 'petty-cash.index'), $item('Analysis report', 'petty-cash.analysis')]],
                 ['id' => 'payables', 'label' => 'Payables', 'match' => array_merge(['payables.*'], array_column(config('hospital.payables_menu', []), 'route')), 'items' => array_merge($payItems, [
@@ -63,9 +67,9 @@
                 ['id' => 'gl', 'label' => 'General ledger', 'match' => ['gl.*', 'journals.*', 'ledger.index'], 'items' => [
                     $item('Trial balance', 'gl.trial'), $item('Income statement', 'gl.income'), $item('Balance sheet', 'gl.balance'), $item('Cash flow', 'gl.cashflow'),
                     $item('Account statement', 'ledger.index'), $item('Journals', 'journals.index'), $item('Opening balances', 'journals.opening')]],
-                ['id' => 'setup', 'label' => 'Setup', 'match' => ['settings.*', 'lookups.*'], 'items' => [
+                ['id' => 'setup', 'label' => 'Setup', 'match' => ['settings.*', 'lookups.*', 'shifts.settings*', 'admin.*', 'account.*'], 'items' => [
                     $item('Control accounts', 'settings.index'), ['label' => 'Cost centres', 'route' => 'lookups.index', 'param' => 'cost-centers'],
-                    ['label' => 'Payees', 'route' => 'lookups.index', 'param' => 'payees'], ['label' => 'Cashbooks', 'route' => 'lookups.index', 'param' => 'cashbooks']]],
+                    ['label' => 'Payees', 'route' => 'lookups.index', 'param' => 'payees'], ['label' => 'Cashiers', 'route' => 'lookups.index', 'param' => 'cashiers'], $item('Shift cashbooks', 'shifts.settings'), $item('Users and activity', 'admin.users'), $item('System status', 'admin.status'), ['label' => 'Cashbooks', 'route' => 'lookups.index', 'param' => 'cashbooks']]],
             ];
         @endphp
         <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Dashboard</a>
@@ -86,6 +90,16 @@
         @endforeach
         </div>
         <a href="#" class="soon">Payroll</a>
+        @auth
+        <div class="usr">
+            <div class="small text-white">{{ auth()->user()->name }}</div>
+            <div class="small" style="color:#8fa9b2">{{ auth()->user()->email }}</div>
+            <div class="mt-2 d-flex gap-2">
+                <a href="{{ route('account.password') }}" class="btn btn-sm btn-outline-light py-0 px-2" style="display:inline-block">Password</a>
+                <form method="POST" action="{{ route('hospital.logout') }}" class="m-0">@csrf<button class="btn btn-sm btn-light py-0 px-2">Sign out</button></form>
+            </div>
+        </div>
+        @endauth
     </nav>
     <main class="main">
         @if (session('status')) <div class="alert alert-success py-2">{{ session('status') }}</div> @endif
@@ -94,6 +108,53 @@
     </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<div class="modal fade" id="viewDialog" tabindex="-1" aria-labelledby="viewDialogTitle" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5" id="viewDialogTitle">Report</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body p-0"><div id="dlgMsg" class="p-3"></div><iframe id="dlgFrame" title="Report" style="width:100%;height:68vh;border:0;display:none"></iframe></div>
+    <div class="modal-footer"><button type="button" class="btn btn-primary" id="dlgPrint" disabled>Print</button><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button></div>
+</div></div></div>
+<script>
+    // Reports, slips and vouchers open in a dialog so the menu and the page behind stay available.
+    const dlgEl = document.getElementById('viewDialog'), dlgFrame = document.getElementById('dlgFrame'), dlgMsg = document.getElementById('dlgMsg'), dlgPrint = document.getElementById('dlgPrint');
+    let dlgModal = null, dlgAutoPrint = false;
+    async function openDialog(url, title, autoPrint) {
+        dlgModal = dlgModal || new bootstrap.Modal(dlgEl);
+        document.getElementById('viewDialogTitle').textContent = title || 'Report';
+        dlgFrame.style.display = 'none'; dlgFrame.removeAttribute('srcdoc'); dlgPrint.disabled = true; dlgAutoPrint = !!autoPrint;
+        dlgMsg.innerHTML = '<div class="text-muted">Loading...</div>';
+        dlgModal.show();
+        try {
+            const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'embed=1', {headers: {'X-Requested-With': 'XMLHttpRequest'}, credentials: 'same-origin'});
+            const html = await res.text();
+            if (res.redirected || !res.ok) {
+                // The server sent us to another page (for example a validation or setup message). Show its message here.
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const alert = doc.querySelector('.alert-danger');
+                dlgMsg.innerHTML = '';
+                const box = document.createElement('div'); box.className = 'alert alert-danger mb-0';
+                box.textContent = alert ? alert.innerText.trim() : 'This could not be opened. Check the details on the page and try again.';
+                dlgMsg.append(box); return;
+            }
+            dlgMsg.innerHTML = ''; dlgFrame.style.display = 'block'; dlgFrame.srcdoc = html; dlgPrint.disabled = false;
+        } catch (e) { dlgMsg.innerHTML = '<div class="alert alert-danger mb-0">Could not load. Check your connection and try again.</div>'; }
+    }
+    dlgFrame.addEventListener('load', () => { if (dlgAutoPrint && dlgFrame.getAttribute('srcdoc')) { dlgAutoPrint = false; setTimeout(() => { dlgFrame.contentWindow.focus(); dlgFrame.contentWindow.print(); }, 250); } });
+    dlgPrint.addEventListener('click', () => { dlgFrame.contentWindow.focus(); dlgFrame.contentWindow.print(); });
+    dlgEl.addEventListener('hidden.bs.modal', () => { dlgFrame.removeAttribute('srcdoc'); dlgFrame.style.display = 'none'; });
+    document.addEventListener('click', e => {
+        const a = e.target.closest('[data-dialog]');
+        if (a) { e.preventDefault(); openDialog(a.dataset.dialog || a.getAttribute('href'), a.dataset.dialogTitle, a.dataset.autoPrint === '1'); }
+    });
+    // Report forms: Show and Print open the dialog with the current filters; Export downloads as before.
+    document.addEventListener('submit', e => {
+        const f = e.target.closest('form[data-report-form]'); const b = e.submitter;
+        if (!f || !b || !['run', 'print'].includes(b.name)) return;
+        e.preventDefault();
+        const q = new URLSearchParams(new FormData(f)); q.delete('run'); q.delete('print'); q.set('print', '1');
+        openDialog((f.getAttribute('action') || location.pathname) + '?' + q.toString(), f.dataset.title, b.name === 'print');
+    });
+    @if (session('dialog')) openDialog(@json(session('dialog')), @json(session('dialog_title', 'Report')), false); @endif
+</script>
 @stack('scripts')
 </body>
 </html>

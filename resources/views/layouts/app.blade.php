@@ -25,6 +25,8 @@
         .side .toggle:focus-visible, .side a:focus-visible { outline:2px solid #fff; outline-offset:-2px; }
         .side .sub a { padding-left:2.1rem; font-size:.93rem; }
         .side .sub a.deep { padding-left:3rem; font-size:.88rem; }
+        .side .sub .subtoggle { padding:.45rem 1.25rem .45rem 2.1rem; font-size:.9rem; font-weight:500; color:#c5d5da; }
+        .side .sub .subtoggle:not(.collapsed) { color:#fff; }
         .side .sub .label { padding:.4rem 1.25rem .1rem 2.1rem; font-size:.78rem; color:#8fa9b2; }
         .side .usr { margin-top:1.25rem; padding:1rem 1.25rem 0; border-top:1px solid rgba(255,255,255,.12); }
         .chart-box { position:relative; height:240px; }
@@ -65,11 +67,12 @@
                     $item('List of debtors', 'receivables.debtors', true), $item('Balances', 'receivables.balances', true),
                     $item('Ageing analysis', 'receivables.ageing', true), $item('Receipt list', 'receivables.receipts', true)]],
                 ['id' => 'payroll', 'label' => 'Payroll', 'match' => ['payroll.*'], 'items' => [
+                    ['label' => 'Staff and payroll', 'heading' => true, 'match' => ['payroll.employees.*', 'payroll.loans.*', 'payroll.runs.*', 'payroll.remit.*', 'payroll.pay*']],
                     $item('Employees', 'payroll.employees.index'), $item('Staff loans and advances', 'payroll.loans.index'), $item('Payroll months', 'payroll.runs.index'), $item('Statutory remittances', 'payroll.remit.index'),
-                    ['label' => 'Payroll reports', 'heading' => true],
+                    ['label' => 'Payroll reports', 'heading' => true, 'match' => ['payroll.reports.*']],
                     $item('Monthly schedule', 'payroll.reports.schedule', true), $item('Deductions report', 'payroll.reports.deductions', true), $item('Bank paying report', 'payroll.reports.bank', true), $item('PAYE schedule', 'payroll.reports.paye', true), $item('NSSF schedule', 'payroll.reports.nssf', true),
                     $item('SHIF schedule', 'payroll.reports.shif', true), $item('Housing levy schedule', 'payroll.reports.housing', true),
-                    ['label' => 'Payroll settings', 'heading' => true],
+                    ['label' => 'Payroll settings', 'heading' => true, 'match' => ['payroll.settings', 'payroll.rates', 'payroll.items.*', 'payroll.departments.*', 'payroll.banks.*']],
                     $item('Accounts', 'payroll.settings', true), $item('Rates and PAYE scale', 'payroll.rates', true), $item('Allowances and deductions', 'payroll.items.index', true), $item('Departments', 'payroll.departments.index', true), $item('Banks', 'payroll.banks.index', true)]],
                 ['id' => 'gl', 'label' => 'General ledger', 'match' => ['gl.*', 'journals.*', 'ledger.index'], 'items' => [
                     $item('Trial balance', 'gl.trial'), $item('Income statement', 'gl.income'), $item('Balance sheet', 'gl.balance'), $item('Cash flow', 'gl.cashflow'),
@@ -97,13 +100,31 @@
             @php $open = collect($g['match'])->contains(fn ($p) => request()->routeIs($p)); @endphp
             <button type="button" class="toggle {{ $open ? '' : 'collapsed' }}" data-bs-toggle="collapse" data-bs-target="#m-{{ $g['id'] }}" aria-expanded="{{ $open ? 'true' : 'false' }}" aria-controls="m-{{ $g['id'] }}">{{ $g['label'] }}</button>
             <div id="m-{{ $g['id'] }}" class="collapse sub {{ $open ? 'show' : '' }}" data-bs-parent="#sideMenu">
-                @foreach ($g['items'] as $it)
-                    @if (! empty($it['heading']))
-                        <div class="label">{{ $it['label'] }}</div>
-                    @elseif (\Illuminate\Support\Facades\Route::has($it['route']))
-                        @php $url = isset($it['param']) ? route($it['route'], $it['param']) : route($it['route']); @endphp
-                        <a href="{{ $url }}" class="{{ ! empty($it['deep']) ? 'deep' : '' }} {{ rtrim(request()->url(), '/') === rtrim($url, '/') ? 'active' : '' }}">{{ $it['label'] }}</a>
-                    @endif
+                @php
+                    // Items before the first heading stay visible; each heading starts a section that opens only when clicked (one open at a time).
+                    $lead = []; $sections = [];
+                    foreach ($g['items'] as $it) {
+                        if (! empty($it['heading'])) $sections[] = ['label' => $it['label'], 'match' => $it['match'] ?? [], 'items' => []];
+                        elseif ($sections) $sections[count($sections) - 1]['items'][] = $it;
+                        else $lead[] = $it;
+                    }
+                    $link = function ($it) {
+                        if (! \Illuminate\Support\Facades\Route::has($it['route'])) return '';
+                        $url = isset($it['param']) ? route($it['route'], $it['param']) : route($it['route']);
+                        return '<a href="'.e($url).'" class="'.(! empty($it['deep']) ? 'deep' : '').' '.(rtrim(request()->url(), '/') === rtrim($url, '/') ? 'active' : '').'">'.e($it['label']).'</a>';
+                    };
+                @endphp
+                @foreach ($lead as $it){!! $link($it) !!}@endforeach
+                @foreach ($sections as $n => $sec)
+                    @php
+                        $secOpen = collect($sec['match'])->contains(fn ($m) => request()->routeIs($m))
+                            || collect($sec['items'])->contains(fn ($i) => \Illuminate\Support\Facades\Route::has($i['route']) && rtrim(request()->url(), '/') === rtrim(isset($i['param']) ? route($i['route'], $i['param']) : route($i['route']), '/'));
+                        $sid = 'm-'.$g['id'].'-s'.$n;
+                    @endphp
+                    <button type="button" class="toggle subtoggle {{ $secOpen ? '' : 'collapsed' }}" data-bs-toggle="collapse" data-bs-target="#{{ $sid }}" aria-expanded="{{ $secOpen ? 'true' : 'false' }}" aria-controls="{{ $sid }}">{{ $sec['label'] }}</button>
+                    <div id="{{ $sid }}" class="collapse {{ $secOpen ? 'show' : '' }}" data-bs-parent="#m-{{ $g['id'] }}">
+                        @foreach ($sec['items'] as $it){!! $link($it) !!}@endforeach
+                    </div>
                 @endforeach
             </div>
         @endforeach

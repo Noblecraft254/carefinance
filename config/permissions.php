@@ -89,6 +89,7 @@ return [
         'payroll.reports.housing'    => $i('Report: Housing levy schedule', 'Payroll', ['payroll.reports.housing']),
         'payroll.rates'              => $i('Payroll settings: rates and PAYE scale', 'Payroll', ['payroll.rates*']),
         'payroll.departments.index'  => $i('Payroll settings: departments', 'Payroll', ['payroll.departments.*']),
+        'payroll.banks.index'        => $i('Payroll settings: banks and branches', 'Payroll', ['payroll.banks.*']),
         'payroll.settings'           => $i('Payroll settings: GL accounts', 'Payroll', ['payroll.settings*']),
 
         // ---- Setup ----

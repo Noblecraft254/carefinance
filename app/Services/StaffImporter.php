@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Bank;
 use App\Models\Department;
 use App\Models\Employee;
 use Illuminate\Support\Facades\DB;
@@ -64,6 +65,11 @@ class StaffImporter
             $account = preg_replace('/\s+/', '', (string) $r->accountno);
             [$bankName, $bankCode, $branchCode] = $this->bank($r);
 
+            if (! $dry && $bankCode) {
+                $bk = Bank::ensure($bankCode, $bankName);
+                if ($branchCode) $bk->branches()->firstOrCreate(['code' => $branchCode], ['name' => null, 'is_active' => true]);
+            }
+
             $data = [
                 'name' => preg_replace('/\s+/', ' ', trim((string) $r->staffnames)),
                 'id_number' => trim((string) $r->idno) ?: null, 'kra_pin' => trim((string) $r->kra_pinno) ?: null, 'nssf_no' => trim((string) $r->nssfno) ?: null, 'sha_no' => trim((string) $r->shifno) ?: null,
@@ -107,7 +113,7 @@ class StaffImporter
         if ($bank !== '' && preg_match('/^\d+$/', $bank)) {
             $code = str_pad($bank, 2, '0', STR_PAD_LEFT);
 
-            return [config('banks.'.$code) ?: ($branch ?: null), $code, $branchCode];
+            return [Bank::where('code', $code)->value('name') ?: config('banks.'.$code) ?: ($branch ?: null), $code, $branchCode];
         }
 
         return [$bank ?: ($branch ?: null), null, $branchCode];

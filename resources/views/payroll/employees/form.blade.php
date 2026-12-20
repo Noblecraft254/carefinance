@@ -29,9 +29,10 @@
         <div class="card p-3"><div class="fw-semibold mb-2">Pay</div><div class="row g-2">
             <div class="col-md-6"><label class="form-label" for="basic">Basic salary (monthly)</label><input id="basic" type="number" step="0.01" min="0" name="basic_salary" value="{{ $v('basic_salary', 0) }}" class="form-control" required></div>
             <div class="col-md-6"><label class="form-label" for="pm">Paid by</label><select id="pm" name="payment_method" class="form-select">@foreach (\App\Models\Employee::METHODS as $k => $l)<option value="{{ $k }}" @selected($v('payment_method', 'bank') === $k)>{{ $l }}</option>@endforeach</select></div>
-            <div class="col-md-4"><label class="form-label" for="bn">Bank</label><input id="bn" name="bank_name" value="{{ $v('bank_name') }}" class="form-control"></div>
-            <div class="col-md-2"><label class="form-label" for="bc">Bank code</label><input id="bc" name="bank_code" value="{{ $v('bank_code') }}" class="form-control" placeholder="01"></div>
-            <div class="col-md-2"><label class="form-label" for="brc">Branch code</label><input id="brc" name="branch_code" value="{{ $v('branch_code') }}" class="form-control" placeholder="295"></div>
+            <div class="col-md-5"><label class="form-label" for="bc">Bank</label><select id="bc" name="bank_code" class="form-select"><option value="">None</option>
+                @foreach ($banks as $b)<option value="{{ $b->code }}" @selected($v('bank_code') == $b->code)>{{ $b->name }} ({{ $b->code }})</option>@endforeach
+                @if ($v('bank_code') && ! $banks->contains('code', $v('bank_code')))<option value="{{ $v('bank_code') }}" selected>{{ $v('bank_name') ?: 'Bank' }} ({{ $v('bank_code') }})</option>@endif</select></div>
+            <div class="col-md-3"><label class="form-label" for="brc">Branch</label><select id="brc" name="branch_code" class="form-select" data-current="{{ $v('branch_code') }}"><option value="">None</option></select></div>
             <div class="col-md-4"><label class="form-label" for="ba">Account no.</label><input id="ba" name="bank_account" value="{{ $v('bank_account') }}" class="form-control"></div>
             <div class="col-md-6"><label class="form-label" for="mp">M-Pesa number</label><input id="mp" name="mpesa_phone" value="{{ $v('mpesa_phone') }}" class="form-control"></div>
         </div></div>
@@ -66,4 +67,23 @@
     </form>
 </div>
 @endif
+@push('scripts')
+<script>
+(function () {
+    var branches = @json($banks->mapWithKeys(fn ($b) => [$b->code => $b->branches->map(fn ($x) => ['code' => $x->code, 'name' => $x->name])->values()])),
+        bank = document.getElementById('bc'), branch = document.getElementById('brc'), keep = branch.dataset.current || '';
+    function fill() {
+        var list = branches[bank.value] || [], found = false;
+        branch.innerHTML = '<option value="">None</option>';
+        list.forEach(function (x) {
+            var o = document.createElement('option'); o.value = x.code; o.textContent = x.code + (x.name ? ' - ' + x.name : '');
+            if (x.code === keep) { o.selected = true; found = true; } branch.appendChild(o);
+        });
+        if (keep && !found) { var o = document.createElement('option'); o.value = keep; o.textContent = keep; o.selected = true; branch.appendChild(o); }
+    }
+    bank.addEventListener('change', function () { keep = ''; fill(); });
+    fill();
+})();
+</script>
+@endpush
 @endsection

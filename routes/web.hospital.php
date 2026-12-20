@@ -9,6 +9,7 @@ use App\Http\Controllers\UserActivityController;
 use App\Http\Controllers\RoleController;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\TrackActivity;
+use App\Http\Controllers\BankController;
 use App\Http\Controllers\BankEntryController;
 use App\Http\Controllers\BankingController;
 use App\Http\Controllers\BankReconciliationController;
@@ -161,6 +162,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/receivables/reports/balances', [ReceivablesReportController::class, 'balances'])->name('receivables.balances');
     Route::get('/receivables/reports/ageing', [ReceivablesReportController::class, 'ageing'])->name('receivables.ageing');
     Route::get('/receivables/reports/receipts', [ReceivablesReportController::class, 'receipts'])->name('receivables.receipts');
+
     // Payroll
     Route::get('/payroll/employees', [EmployeeController::class, 'index'])->name('payroll.employees.index');
     Route::get('/payroll/employees/create', [EmployeeController::class, 'create'])->name('payroll.employees.create');
@@ -210,6 +212,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/payroll/settings/departments', [DepartmentController::class, 'store'])->name('payroll.departments.store');
     Route::put('/payroll/settings/departments/{department}', [DepartmentController::class, 'update'])->name('payroll.departments.update');
     Route::delete('/payroll/settings/departments/{department}', [DepartmentController::class, 'destroy'])->name('payroll.departments.destroy');
+    Route::get('/payroll/settings/banks', [BankController::class, 'index'])->name('payroll.banks.index');
+    Route::post('/payroll/settings/banks', [BankController::class, 'store'])->name('payroll.banks.store');
+    Route::get('/payroll/settings/banks/{bank}', [BankController::class, 'show'])->name('payroll.banks.show');
+    Route::put('/payroll/settings/banks/{bank}', [BankController::class, 'update'])->name('payroll.banks.update');
+    Route::delete('/payroll/settings/banks/{bank}', [BankController::class, 'destroy'])->name('payroll.banks.destroy');
+    Route::post('/payroll/settings/banks/{bank}/branches', [BankController::class, 'branchStore'])->name('payroll.banks.branches.store');
+    Route::put('/payroll/settings/banks/{bank}/branches/{branch}', [BankController::class, 'branchUpdate'])->name('payroll.banks.branches.update');
+    Route::delete('/payroll/settings/banks/{bank}/branches/{branch}', [BankController::class, 'branchDestroy'])->name('payroll.banks.branches.destroy');
     Route::get('/payroll/settings/items', [PayItemController::class, 'index'])->name('payroll.items.index');
     Route::post('/payroll/settings/items', [PayItemController::class, 'store'])->name('payroll.items.store');
     Route::put('/payroll/settings/items/{item}', [PayItemController::class, 'update'])->name('payroll.items.update');

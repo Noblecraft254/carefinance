@@ -101,7 +101,7 @@ class PayrollReportController extends Controller
     public function bank(Request $r)
     {
         return $this->wrap($r, 'Bank paying details', function (PayrollRun $run) {
-            $banks = config('banks', []);
+            $banks = \App\Models\Bank::pluck('name', 'code')->all() + config('banks', []);
             $slips = DB::table('payslips as s')->join('employees as e', 'e.id', '=', 's.employee_id')->where('s.run_id', $run->id)->where('s.payment_method', 'bank')->where('s.net', '>', 0)
                 ->selectRaw('s.name, s.net, COALESCE(s.bank_account, e.bank_account) as account, COALESCE(s.bank_code, e.bank_code) as bank_code, COALESCE(s.branch_code, e.branch_code) as branch_code, COALESCE(s.bank_name, e.bank_name) as bank_name')
                 ->get()->sortBy(fn ($x) => ($x->bank_code ?: 'zz').'|'.$x->name)->values();

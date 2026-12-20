@@ -70,7 +70,7 @@
                     $item('Monthly schedule', 'payroll.reports.schedule', true), $item('Deductions report', 'payroll.reports.deductions', true), $item('Bank paying report', 'payroll.reports.bank', true), $item('PAYE schedule', 'payroll.reports.paye', true), $item('NSSF schedule', 'payroll.reports.nssf', true),
                     $item('SHIF schedule', 'payroll.reports.shif', true), $item('Housing levy schedule', 'payroll.reports.housing', true),
                     ['label' => 'Payroll settings', 'heading' => true],
-                    $item('Accounts', 'payroll.settings', true), $item('Rates and PAYE scale', 'payroll.rates', true), $item('Allowances and deductions', 'payroll.items.index', true), $item('Departments', 'payroll.departments.index', true)]],
+                    $item('Accounts', 'payroll.settings', true), $item('Rates and PAYE scale', 'payroll.rates', true), $item('Allowances and deductions', 'payroll.items.index', true), $item('Departments', 'payroll.departments.index', true), $item('Banks', 'payroll.banks.index', true)]],
                 ['id' => 'gl', 'label' => 'General ledger', 'match' => ['gl.*', 'journals.*', 'ledger.index'], 'items' => [
                     $item('Trial balance', 'gl.trial'), $item('Income statement', 'gl.income'), $item('Balance sheet', 'gl.balance'), $item('Cash flow', 'gl.cashflow'),
                     $item('Account statement', 'ledger.index'), $item('Journals', 'journals.index'), $item('Opening balances', 'journals.opening')]],
